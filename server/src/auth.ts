@@ -3,17 +3,15 @@
  * Authentication procedures for SAML2
  */
 
-import fs from 'fs';
 import passport from "passport";
 import {
   Strategy as SamlStrategy,
 } from "@node-saml/passport-saml";
 
-import { Strategy as LocalStrategy } from 'passport-local';
 import session, { Store } from "express-session";
 import { v4 as uuidv4 } from "uuid";
 import assert from "assert";
-import express, { json } from "express";
+import express from "express";
 import {
   archiveUser,
   createUser,
@@ -28,7 +26,6 @@ import {
 import { getHoldsByUser } from "./database/repositories/Holds/HoldsRepository.js";
 import { CurrentUser } from "./context.js";
 import { createUnassocaitedAuditLog } from "./database/repositories/AuditLogs/AuditLogRepository.js";
-import path from "path";
 import { insertTempRole } from './database/repositories/tempRolesRepo.js';
 import { generateAtriumToken } from './integrations/atrium-integration/atrium.js';
 import * as SessionRepo from "./database/repositories/Users/SessionRepository.js";
@@ -180,7 +177,7 @@ export function setupDevAuth(app: express.Application) {
     }
 
     // Archive user if they do not have a whitelisted role
-    if (process.env.USER_WHITELIST) { // If the env varaible is not set, skip the check. We don't want to archive everyone
+    if (process.env.USER_WHITELIST) { // If the env variable is not set, skip the check. We don't want to archive everyone
       const whitelist = process.env.USER_WHITELIST.split(",");
       const roles: string[] = ["Student", "Employee"];
 
@@ -302,6 +299,39 @@ export function setupSamlAuth(app: express.Application) {
   assert(entryPoint, "ENTRY_POINT env value is null");
   assert(reactAppUrl, "VITE_URL env value is null");
 
+
+  // Required field IDs
+  const usernameFieldId = process.env.SAML_USERNAME_FIELD;
+  const userAttributesField = process.env.SAML_USER_ATTRIBUTES_FIELD;
+  const usernameFieldHasDomainValue = process.env.SAML_USERNAME_FIELD_HAS_DOMAIN;
+
+  assert(usernameFieldId, "SAML_USERNAME_FIELD env value is null");
+  assert(usernameFieldHasDomainValue, "SAML_USERNAME_FIELD_HAS_DOMAIN env value is null. Should be true or false");
+
+  const shouldTrimDomainFromUsername = usernameFieldHasDomainValue == "true";
+  console.log("Will trim email domain from username field: ", shouldTrimDomainFromUsername)
+
+  // Optional field IDs
+  const rolesFieldId = process.env.SAML_ROLES_FIELD;
+  if (!rolesFieldId){
+    console.warn("No SAML_ROLES_FIELD env var specified. User archiving system will not be activated")
+  }
+
+  const firstNameFieldId = process.env.SAML_FIRST_NAME_FIELD;
+  if (!firstNameFieldId){
+    console.warn("No SAML_FIRST_NAME_FIELD env var specified. Will use username as first name")
+  }
+
+  const lastNameFieldId = process.env.SAML_LAST_NAME_FIELD;
+  if (!lastNameFieldId){
+    console.warn("No SAML_LAST_NAME_FIELD env var specified. Will use username as last name")
+  }
+
+  const universityIdField = process.env.SAML_UNIVERSITY_ID_FIELD;
+  if (!universityIdField){
+    console.warn("No SAML_UNIVERSITY_FIELD env var specified. Won't regenerate atrium tokens")
+  }
+
   /*
   identifierFormat defaults to urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress.
   ITS demanded we use urn:oasis:names:tc:SAML:2.0:attrname-format:unspecified
@@ -358,22 +388,31 @@ export function setupSamlAuth(app: express.Application) {
 
   passport.serializeUser(async (user: any, done) => {
     try {
-      const ritUser = user.attributes; //user is the full response data. attributes has the things we need
+      const ritUser = userAttributesField ? user[userAttributesField] : user; //user is the full response data. attributes has the things we need
+      let username = ritUser[usernameFieldId];
 
-      console.log("Username: " + ritUser["urn:oid:0.9.2342.19200300.100.1.1"] + "\nRoles: " + ritUser["urn:oid:1.3.6.1.4.1.4447.1.41"]);
+      if (shouldTrimDomainFromUsername){
+        username = ritUser[usernameFieldId].split("@")[0]
+      }
+      const firstName = firstNameFieldId ? ritUser[firstNameFieldId] : username;
+      const lastName = lastNameFieldId ? ritUser[lastNameFieldId] : username;
+      
+      console.log("Username: " + username + "\nRoles: " + (rolesFieldId ? ritUser[rolesFieldId] : "field id not specified"));
 
       // TEMPORARY -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-      try {
-        ritUser["urn:oid:1.3.6.1.4.1.4447.1.41"].forEach(async (element: string) => {
-          try {
-            await insertTempRole(element);
-            //Name is unique, so will fail on duplicates
-          } catch (error) {
-            //nothig
-          }
-        });
-      } catch (error) {
-        console.error("Error iterating temp roles:", error);
+      if (rolesFieldId) {
+        try {
+          ritUser[rolesFieldId].forEach(async (element: string) => {
+            try {
+              await insertTempRole(element);
+              //Name is unique, so will fail on duplicates
+            } catch (error) {
+              //nothig
+            }
+          });
+        } catch (error) {
+          console.error("Error iterating temp roles:", error);
+        }
       }
 
       /*
@@ -387,22 +426,22 @@ export function setupSamlAuth(app: express.Application) {
       */
 
       // Create user in our database if they don't exist
-      var existingUser = await getUserByRitUsername(ritUser["urn:oid:0.9.2342.19200300.100.1.1"]);
+      let existingUser = await getUserByRitUsername(username);
       if (!existingUser) {
         existingUser = await createUser({
-          firstName: ritUser["urn:oid:2.5.4.42"],
-          lastName: ritUser["urn:oid:2.5.4.4"],
-          ritUsername: ritUser["urn:oid:0.9.2342.19200300.100.1.1"],
+          firstName: firstName,
+          lastName: lastName,
+          ritUsername: username,
         });
-      } else if (existingUser.firstName !== ritUser["urn:oid:2.5.4.42"] || existingUser.lastName != ritUser["urn:oid:2.5.4.4"]) {
+      } else if (existingUser.firstName !== firstName || existingUser.lastName != lastName) {
         //If Shibboleth name does not match, overwrite user's name to Shibboleth provided info
-        await updateUserName(existingUser.id, ritUser["urn:oid:2.5.4.42"], ritUser["urn:oid:2.5.4.4"]);
+        await updateUserName(existingUser.id, firstName, lastName);
       }
 
       // Archive user if they do not have a whitelisted role
-      if (process.env.USER_WHITELIST) { // If the env varaible is not set, skip the check. We don't want to archive everyone
+      if (process.env.USER_WHITELIST && rolesFieldId) { // If the env variable is not set, skip the check. We don't want to archive everyone
         const whitelist = process.env.USER_WHITELIST.split(",");
-        const roles: string[] = Array.isArray(ritUser["urn:oid:1.3.6.1.4.1.4447.1.41"]) ? ritUser["urn:oid:1.3.6.1.4.1.4447.1.41"] : [ritUser["urn:oid:1.3.6.1.4.1.4447.1.41"]];
+        const roles: string[] = Array.isArray(ritUser[rolesFieldId]) ? ritUser[rolesFieldId] : [ritUser[rolesFieldId]];
 
         if (existingUser.forceArchive !== null) {
           await archiveUser(existingUser.id, existingUser.forceArchive)
@@ -411,21 +450,23 @@ export function setupSamlAuth(app: express.Application) {
         }
       }
 
-      try {
+      if (universityIdField) {
+        try {
           // generate atrium token for user
-          const uid = ritUser["urn:oid:1.3.6.1.4.1.4447.1.20"];
+          const uid = ritUser[universityIdField];
           console.log("Generating atrium token for ", getUsersFullName(existingUser));
-          const res = await generateAtriumToken(uid); 
+          const res = await generateAtriumToken(uid);
           if (typeof res == "string") {
             existingUser = await updateAtriumToken(existingUser.id, res);
           } else {
             console.error("Failed to generate atrium token for user", res, ritUser);
           }
-      } catch (e) {
-        console.error(`Failed to generate Atrium token for user '${existingUser.ritUsername}': ${e}`)
+        } catch (e) {
+          console.error(`Failed to generate Atrium token for user '${existingUser.ritUsername}': ${e}`)
+        }
       }
 
-      done(null, ritUser["urn:oid:0.9.2342.19200300.100.1.1"]);
+      done(null, username);
     } catch (e) {
       done(e, undefined);
     }
