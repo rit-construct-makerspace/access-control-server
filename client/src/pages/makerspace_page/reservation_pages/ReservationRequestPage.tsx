@@ -65,6 +65,11 @@ export default function ReservationRequestPage() {
 
   const lightTheme = fallbackTheme.getTheme();
 
+  const [targetDay, setTargetDay] = useState(new Date());
+  function onNavigate(newDate: Date) {
+    setTargetDay(newDate);
+  }
+
   const getReservationsResult = useQuery(GET_RESERVATIONS_FLEXIBLY, {
     variables: {
       range: {
@@ -308,6 +313,8 @@ export default function ReservationRequestPage() {
                   }}
                 >
                   <DnDCalendar
+                    date={targetDay}
+                    onNavigate={onNavigate}
                     localizer={localizer}
                     defaultView={"week"}
                     views={["week"]}
