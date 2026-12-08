@@ -525,7 +525,7 @@ export function setupSamlAuth(app: express.Application) {
       additionalParams: { 'RelayState': relayState },
       failureFlash: true,
       failureRedirect: "/login/fail",
-    })(req, res)
+    })(req, res, next)
   });
 
   app.post("/login/callback", function (req, res, next) {
@@ -533,7 +533,7 @@ export function setupSamlAuth(app: express.Application) {
       successRedirect: req.body.RelayState ?? process.env.VITE_URL,
       failureFlash: true,
       failureRedirect: "/login/fail",
-    })(req, res)
+    })(req, res, next)
   },
     async (req, res) => {
       console.log("Logged in")
