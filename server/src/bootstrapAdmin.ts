@@ -13,7 +13,7 @@ import { createUnassocaitedAuditLog } from "./database/repositories/AuditLogs/Au
 export function getInitialAdminUsernames(): string[] {
   return (process.env.INITIAL_ADMIN_USERNAMES ?? "")
     .split(",")
-    .map((u) => u.trim().toLowerCase())
+    .map((u) => u.trim().replace(/^["']+|["']+$/g, "").trim().toLowerCase())
     .filter((u) => u.length > 0);
 }
 
