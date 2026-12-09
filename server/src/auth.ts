@@ -30,6 +30,7 @@ import { insertTempRole } from './database/repositories/tempRolesRepo.js';
 import { generateAtriumToken } from './integrations/atrium-integration/atrium.js';
 import * as SessionRepo from "./database/repositories/Users/SessionRepository.js";
 import { setupGoogleAuth } from "./googleAuth.js";
+import { promoteIfInitialAdmin } from "./bootstrapAdmin.js";
 
 const __dirname = import.meta.dirname;
 
@@ -468,6 +469,8 @@ export function setupSamlAuth(app: express.Application) {
           console.error(`Failed to generate Atrium token for user '${existingUser.ritUsername}': ${e}`)
         }
       }
+
+      await promoteIfInitialAdmin(username);
 
       done(null, username);
     } catch (e) {

@@ -21,6 +21,7 @@ import {
 import { getHoldsByUser } from "./database/repositories/Holds/HoldsRepository.js";
 import { CurrentUser } from "./context.js";
 import { createUnassocaitedAuditLog } from "./database/repositories/AuditLogs/AuditLogRepository.js";
+import { promoteIfInitialAdmin } from "./bootstrapAdmin.js";
 
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -101,6 +102,8 @@ export function setupGoogleAuth(app: express.Application) {
       if (existingUser.forceArchive !== null) {
         await archiveUser(existingUser.id, existingUser.forceArchive);
       }
+
+      await promoteIfInitialAdmin(googleUser.username);
 
       done(null, googleUser.username);
     } catch (e) {
