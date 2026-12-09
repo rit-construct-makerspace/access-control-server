@@ -116,7 +116,11 @@ async function startServer() {
      * Use the SAML configuration, but use insecure dev cookie handling
      */
     console.log("staging active");
-    setupSamlAuth(app);
+    if (process.env.AUTH_PROVIDER === "google") {
+      setupAuth(app);
+    } else {
+      setupSamlAuth(app);
+    }
   } else if (process.env.NODE_ENV === "production") {
     /**
      * mode: PRODUCTION

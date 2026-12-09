@@ -29,6 +29,7 @@ import { createUnassocaitedAuditLog } from "./database/repositories/AuditLogs/Au
 import { insertTempRole } from './database/repositories/tempRolesRepo.js';
 import { generateAtriumToken } from './integrations/atrium-integration/atrium.js';
 import * as SessionRepo from "./database/repositories/Users/SessionRepository.js";
+import { setupGoogleAuth } from "./googleAuth.js";
 
 const __dirname = import.meta.dirname;
 
@@ -115,7 +116,9 @@ export function setupSessions(app: express.Application) {
         secure: process.env.NODE_ENV === "production" ? true : false, // this will make cookies send only over https
         httpOnly: true, // cookies are sent in requests, but not accessible to client-side JS
         maxAge: 86400000, // 24 hours in milliseconds
-        sameSite: process.env.NODE_ENV === "development" ? "lax" : "strict" // allow cookies to send between local ports in development
+        // allow cookies to send between local ports in development.
+        // Google's redirect back to /login/callback is a cross-site navigation, so "strict" would drop the session cookie
+        sameSite: process.env.NODE_ENV === "development" || process.env.AUTH_PROVIDER === "google" ? "lax" : "strict"
       },
       store: new PostgresStore,
     })
@@ -571,5 +574,12 @@ export function setupSamlAuth(app: express.Application) {
 }
 
 export function setupAuth(app: express.Application) {
-  setupSamlAuth(app); // decides on strictness between staging/production
+  const provider = (process.env.AUTH_PROVIDER ?? "saml").toLowerCase();
+  if (provider === "google") {
+    setupGoogleAuth(app);
+  } else if (provider === "saml") {
+    setupSamlAuth(app); // decides on strictness between staging/production
+  } else {
+    throw new Error(`Unknown AUTH_PROVIDER '${provider}'. Expected 'saml' or 'google'`);
+  }
 }
