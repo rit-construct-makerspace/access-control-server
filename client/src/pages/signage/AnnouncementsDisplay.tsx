@@ -1,17 +1,12 @@
 import { useQuery } from "@apollo/client/react";
 import { Box, Divider, LinearProgress, Slide, Typography } from "@mui/material";
-import { useBranding } from "../../common/BrandingProvider";
+import { siteBaseUrl, useBranding } from "../../common/BrandingProvider";
 import { Announcement, GET_ANNOUNCEMENTS } from "../../queries/announcementsQueries";
 import RequestWrapper2 from "../../common/RequestWrapper2";
 import { Stack } from "@mui/system";
 import { useEffect, useState } from "react";
-import styled from "styled-components";
-import MakeQRCode from "../../assets/make-qr-code.png";
+import QRCode from "react-qr-code";
 import ThemedMarkdown from "../../common/ThemedMarkdown";
-
-const StyledQRCode = styled.img`
-    padding: 10px;
-`;
 
 let listLength = 0;
 let index = 0;
@@ -82,7 +77,7 @@ export default function AnnouncementsDisplay() {
                 branding.siteDomain === "" ? null :
                   <Typography variant="h3">For more information, go to: <Typography textAlign="center" sx={{ textDecoration: "underline" }} fontSize={72} fontStyle="none" color="primary">{branding.siteDomain}</Typography></Typography>
               }
-              <StyledQRCode src={MakeQRCode} />
+              <QRCode value={siteBaseUrl(branding.siteDomain)} size={256} style={{ padding: "10px", height: "auto", maxWidth: "100%" }} />
             </Stack>
           </Stack>
           <LinearProgress variant="determinate" value={progress} sx={{ height: "30px" }} />

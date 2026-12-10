@@ -22,6 +22,27 @@ export function siteBaseUrl(siteDomain: string): string {
   return typeof window === "undefined" ? "" : window.location.origin;
 }
 
+export interface NavLinkDefinition {
+  label: string;
+  url: string;
+  external: boolean;
+}
+
+// Parses "Label | URL" lines. Only http(s) and site-relative URLs are accepted.
+export function parseNavLinks(navLinks: string): NavLinkDefinition[] {
+  const links: NavLinkDefinition[] = [];
+  for (const line of navLinks.split(/\r?\n|\\n/)) {
+    const separator = line.indexOf("|");
+    if (separator === -1) { continue; }
+    const label = line.slice(0, separator).trim();
+    const url = line.slice(separator + 1).trim();
+    const external = /^https?:\/\//i.test(url);
+    if (label === "" || !(external || (url.startsWith("/") && !url.startsWith("//")))) { continue; }
+    links.push({ label, url, external });
+  }
+  return links;
+}
+
 export function BrandingProvider(props: { initialBranding: SiteBranding, children: ReactNode }) {
   const [branding, setBranding] = useState(props.initialBranding);
 

@@ -3,7 +3,7 @@ import styled from "styled-components";
 import LogoSvgWhite from "../assets/shed logo white.png";
 import { Outlet, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import LayersIcon from '@mui/icons-material/Layers';
+import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import NavLink from "./NavLink";
 import { useCurrentUser } from "../common/CurrentUserProvider";
 import SchoolIcon from "@mui/icons-material/School";
@@ -13,11 +13,10 @@ import MenuIcon from '@mui/icons-material/Menu';
 import Footer from "./Footer";
 import PersonIcon from '@mui/icons-material/Person';
 import { useIsMobile } from "../common/IsMobileProvider";
-import ArticleIcon from '@mui/icons-material/Article';
 import TuneIcon from '@mui/icons-material/Tune';
 import LogoutIcon from '@mui/icons-material/Logout';
 import { useMakeTheme } from "../common/MakeThemeProvider";
-import { useBranding } from "../common/BrandingProvider";
+import { parseNavLinks, useBranding } from "../common/BrandingProvider";
 import { makeCDNLink } from "../common/ImageFinder";
 
 const StyledLogo = styled.img`
@@ -66,20 +65,13 @@ export default function TopNav() {
     </Stack>
 
   const navlinks = [
-    <NavLink
-      to="https://cloud.3dprinteros.com/ssosaml/rit/auth"
-      primary="3D Printing"
-      icon={<LayersIcon />}
-      newTab={true}
-      key={0}
-    />,
-    ...(branding.docsUrl === "" ? [] : [<NavLink
-      to={branding.docsUrl}
-      primary={"Knowledge Base"}
-      icon={<ArticleIcon />}
-      newTab={true}
-      key={1}
-    />]),
+    ...parseNavLinks(branding.navLinks).map((link, i) => <NavLink
+      to={link.url}
+      primary={link.label}
+      icon={<OpenInNewIcon />}
+      newTab={link.external}
+      key={i}
+    />),
     //Commented out 2-24-26 until we can get the storefront payments working -@jim
     //    <NavLink
     //      to="/storefront"

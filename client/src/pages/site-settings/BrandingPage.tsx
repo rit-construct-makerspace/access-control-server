@@ -39,9 +39,15 @@ const FIELD_GROUPS: { title: string, fields: FieldDefinition[] }[] = [
   {
     title: "Links",
     fields: [
-      { key: "docsUrl", label: "Knowledge Base Link", helperText: "Adds a Knowledge Base item to the navigation. Leave blank to hide." },
+      { key: "navLinks", label: "Navigation Links", helperText: "Extra links in the top navigation, one per line as: Label | https://example.edu/page. Leave blank for none.", multiline: true },
       { key: "policiesUrl", label: "Policies Link", helperText: "Shown on the signup page. Leave blank to hide." },
-      { key: "siteDomain", label: "Site Domain", helperText: "Public address of this site, e.g. make.example.edu. Used for short links and signage. Leave blank to use the current address." }
+      { key: "siteDomain", label: "Site Domain", helperText: "Public address of this site, e.g. make.example.edu. Used for short links and signage (including the signage QR code). Leave blank to use the current address." }
+          ]
+        },
+        {
+          title: "Analytics",
+          fields: [
+            { key: "analyticsId", label: "Google Analytics ID", helperText: "Measurement ID such as G-XXXXXXXXXX. Leave blank to disable analytics. Takes effect on the next page load." }
     ]
   }
 ];

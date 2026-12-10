@@ -7,10 +7,11 @@ export interface SiteBranding {
   cookieStatementUrl: string;
   slackUrl: string;
   helpUrl: string;
-  docsUrl: string;
+  navLinks: string;
   policiesUrl: string;
   siteDomain: string;
   placeholderImageUrl: string;
+  analyticsId: string;
 }
 
 export type SiteBrandingKey = keyof SiteBranding;

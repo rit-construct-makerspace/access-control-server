@@ -9,10 +9,11 @@ const BRANDING_FIELDS = `
   cookieStatementUrl
   slackUrl
   helpUrl
-  docsUrl
+  navLinks
   policiesUrl
   siteDomain
   placeholderImageUrl
+  analyticsId
 `;
 
 export const UPDATE_SITE_BRANDING = gql`

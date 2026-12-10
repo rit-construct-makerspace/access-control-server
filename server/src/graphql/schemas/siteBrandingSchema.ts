@@ -10,10 +10,11 @@ export const SiteBrandingTypeDefs = gql`
     cookieStatementUrl: String!
     slackUrl: String!
     helpUrl: String!
-    docsUrl: String!
+    navLinks: String!
     policiesUrl: String!
     siteDomain: String!
     placeholderImageUrl: String!
+    analyticsId: String!
   }
 
   input SiteBrandingInput {
@@ -25,10 +26,11 @@ export const SiteBrandingTypeDefs = gql`
     cookieStatementUrl: String
     slackUrl: String
     helpUrl: String
-    docsUrl: String
+    navLinks: String
     policiesUrl: String
     siteDomain: String
     placeholderImageUrl: String
+    analyticsId: String
   }
 
   extend type Query {
