@@ -1,9 +1,8 @@
-import { Alert, AppBar, Avatar, Box, Button, ButtonBase, Drawer, IconButton, Menu, MenuItem, Stack, Typography } from "@mui/material";
+import { Alert, AppBar, Avatar, Box, Button, ButtonBase, Drawer, Icon, IconButton, Menu, MenuItem, Stack, Typography } from "@mui/material";
 import styled from "styled-components";
 import LogoSvgWhite from "../assets/shed logo white.png";
 import { Outlet, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import NavLink from "./NavLink";
 import { useCurrentUser } from "../common/CurrentUserProvider";
 import SchoolIcon from "@mui/icons-material/School";
@@ -68,7 +67,7 @@ export default function TopNav() {
     ...parseNavLinks(branding.navLinks).map((link, i) => <NavLink
       to={link.url}
       primary={link.label}
-      icon={<OpenInNewIcon />}
+      icon={<Icon baseClassName="material-symbols-outlined">{link.icon}</Icon>}
       newTab={link.external}
       key={i}
     />),

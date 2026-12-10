@@ -39,7 +39,7 @@ const FIELD_GROUPS: { title: string, fields: FieldDefinition[] }[] = [
   {
     title: "Links",
     fields: [
-      { key: "navLinks", label: "Navigation Links", helperText: "Extra links in the top navigation, one per line as: Label | https://example.edu/page. Leave blank for none.", multiline: true },
+      { key: "navLinks", label: "Navigation Links", helperText: "Extra links in the top navigation, one per line as: Label | https://example.edu/page | icon_name (icon optional, any name from fonts.google.com/icons, e.g. print or menu_book). Leave blank for none.", multiline: true },
       { key: "policiesUrl", label: "Policies Link", helperText: "Shown on the signup page. Leave blank to hide." },
       { key: "siteDomain", label: "Site Domain", helperText: "Public address of this site, e.g. make.example.edu. Used for short links and signage (including the signage QR code). Leave blank to use the current address." }
           ]

@@ -9,7 +9,7 @@ export interface SiteBranding {
   cookieStatementUrl: string; // Link attached to the cookie notice
   slackUrl: string; // Footer Slack button, empty hides it
   helpUrl: string; // Footer/help page link, empty hides it
-  navLinks: string; // Extra top navigation links, one "Label | URL" per line
+  navLinks: string; // Extra top navigation links, one "Label | URL | icon_name" per line
   policiesUrl: string; // Makerspace policies link on the signup page, empty hides it
   siteDomain: string; // Public hostname, e.g. make.example.edu, used for short links and signage
   placeholderImageUrl: string; // Image used when a makerspace or item has no image
