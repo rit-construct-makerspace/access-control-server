@@ -150,6 +150,10 @@ export function Dashboard() {
       <RequestWrapper2
         result={getEvents}
         render={(data) => {
+          // null means Eventbrite isn't configured or failed, so hide the section
+          if (data.events === null || data.events === undefined) {
+            return <></>;
+          }
           const filteredEvents: MakeEvent[] = data.events.filter(
             (event: MakeEvent) => event.ticket_availability.has_available_tickets
           );

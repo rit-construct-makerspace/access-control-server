@@ -47,7 +47,7 @@ export default function EventsDisplay() {
 
     return (
         <RequestWrapper2 result={getEvents} render={(data) => {
-            const events: MakeEvent[] = data.events;
+            const events: MakeEvent[] = data.events ?? [];
             const filteredEvents = events.filter((event) => (event.ticket_availability.has_available_tickets));
 
             const eventGraphics = filteredEvents.map((event) => {
