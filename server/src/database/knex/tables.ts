@@ -777,6 +777,11 @@ export interface ThemeRow {
   default: boolean;
 }
 
+export interface SiteBrandingRow {
+  id: number;
+  overrides: object;
+}
+
 declare module "knex/types/tables.js" {
   interface Tables {
     AuditLogs: AuditLogRow;
@@ -832,5 +837,6 @@ declare module "knex/types/tables.js" {
     UnlockAttemptLogs: UnlockAttemptLogRow;
     FirmwareLocations: FirmwareLocationRow;
     Themes: ThemeRow;
+    SiteBranding: SiteBrandingRow;
   }
 }

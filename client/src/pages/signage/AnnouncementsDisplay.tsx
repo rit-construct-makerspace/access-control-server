@@ -1,5 +1,6 @@
 import { useQuery } from "@apollo/client/react";
 import { Box, Divider, LinearProgress, Slide, Typography } from "@mui/material";
+import { useBranding } from "../../common/BrandingProvider";
 import { Announcement, GET_ANNOUNCEMENTS } from "../../queries/announcementsQueries";
 import RequestWrapper2 from "../../common/RequestWrapper2";
 import { Stack } from "@mui/system";
@@ -16,6 +17,7 @@ let listLength = 0;
 let index = 0;
 
 export default function AnnouncementsDisplay() {
+  const branding = useBranding();
 
   const getAnnouncementsResult = useQuery(GET_ANNOUNCEMENTS, { pollInterval: 300000 });
 
@@ -76,7 +78,10 @@ export default function AnnouncementsDisplay() {
               </Box>
             </Slide>
             <Stack direction="row" alignItems="center" justifyContent="center" spacing={4} pb="10px">
-              <Typography variant="h3">For more information, go to: <Typography textAlign="center" sx={{ textDecoration: "underline" }} fontSize={72} fontStyle="none" color="primary">make.rit.edu</Typography></Typography>
+              {
+                branding.siteDomain === "" ? null :
+                  <Typography variant="h3">For more information, go to: <Typography textAlign="center" sx={{ textDecoration: "underline" }} fontSize={72} fontStyle="none" color="primary">{branding.siteDomain}</Typography></Typography>
+              }
               <StyledQRCode src={MakeQRCode} />
             </Stack>
           </Stack>

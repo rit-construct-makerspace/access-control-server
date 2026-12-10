@@ -16,6 +16,7 @@ import { useMutation } from "@apollo/client/react";
 import { useNavigate } from "react-router-dom";
 import { GET_CURRENT_USER, UPDATE_STUDENT_PROFILE } from "../../../queries/userQueries";
 import { useMakeTheme } from "../../../common/MakeThemeProvider";
+import { useBranding } from "../../../common/BrandingProvider";
 
 const StyledFakeTextField = styled.div`
   border-radius: 4px;
@@ -57,6 +58,7 @@ export default function SignupPage() {
   const navigate = useNavigate();
   const currentUser = useCurrentUser();
   const makeTheme = useMakeTheme();
+  const branding = useBranding();
 
   const [updateStudentProfile, result] = useMutation(UPDATE_STUDENT_PROFILE);
 
@@ -107,17 +109,23 @@ export default function SignupPage() {
   return (
     <Stack spacing={3} sx={{ maxWidth: 715, mx: "auto", mt: 8 }}>
       <title>{`Signup | ${makeTheme.title}`}</title>
-      <Typography variant="h3">Welcome to <Typography variant="h3" display={"inline"} color="primary" fontWeight={"bold"}>Make @ RIT!</Typography></Typography>
+      <Typography variant="h3">Welcome to <Typography variant="h3" display={"inline"} color="primary" fontWeight={"bold"}>{makeTheme.title}!</Typography></Typography>
       <Typography variant="body1">
-        Make is the gateway to accessing trainings and equipment at the <b>SHED</b>, RIT's largest makerspace.
+        {makeTheme.title} is the gateway to accessing trainings and equipment at our makerspaces.
         Join a community of creative thinkers and makers, and use our tools and machinery
-        to bring your project to life. <Link
-          href="https://docs.make.rit.edu/%E2%80%8BPolicies%20%26%20Guidances/Makerspace%20Policies/"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Read about our policies here!
-        </Link>
+        to bring your project to life.
+        {
+          branding.policiesUrl === "" ? null : <>
+            {" "}
+            <Link
+              href={branding.policiesUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Read about our policies here!
+            </Link>
+          </>
+        }
       </Typography>
 
       <Typography variant="body1">

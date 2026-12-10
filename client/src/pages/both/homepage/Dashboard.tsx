@@ -14,6 +14,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import { isAdmin } from "../../../common/PrivilegeUtils";
 import { useIsMobile } from "../../../common/IsMobileProvider";
 import { useMakeTheme } from "../../../common/MakeThemeProvider";
+import { getPlaceholderImage, useBranding } from "../../../common/BrandingProvider";
 
 export function Dashboard() {
   const currentUser = useCurrentUser();
@@ -21,6 +22,7 @@ export function Dashboard() {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const makeTheme = useMakeTheme();
+  const branding = useBranding();
 
   const getMakerspacesResult = useQuery(GET_MAKERSPACES_WITH_HOURS);
   const getAnnouncementsResult = useQuery(GET_ANNOUNCEMENTS);
@@ -44,7 +46,7 @@ export function Dashboard() {
     const buttonText = !loggedIn ? "New Maker? Click to create an account." : "Click here to learn how to access equipment"
     return <Stack justifyContent={"center"} alignItems={"center"} spacing={"10px"} paddingY={"1em"} margin={"10px"}>
       <Typography variant="h2" fontWeight={"bold"} display={"inline"} textAlign={"center"}>
-          Welcome to the SHED Makerspace
+          {branding.welcomeMessage}
       </Typography>
       <Button variant="contained" sx={{borderRadius: "2.5em", paddingX: "2em", textTransform: 'none'}} onClick={buttonAction} color={buttonColor}>
         <Typography fontSize={"2.5em"}  fontWeight={"bold"} display={"inline"}>
@@ -92,7 +94,7 @@ export function Dashboard() {
                     hours={space.hours}
                     imageUrl={
                       space.imageUrl === undefined || space.imageUrl == null || space.imageUrl === ""
-                        ? import.meta.env.BASE_URL + "/shed_acronym_vert.jpg"
+                        ? getPlaceholderImage()
                         : space.imageUrl
                     }
                     isMobile={isMobile}

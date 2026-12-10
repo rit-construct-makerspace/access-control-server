@@ -26,6 +26,7 @@ import Equipment from "../../../types/Equipment";
 import NotFoundPage from "../../../pages/NotFoundPage";
 import { addDays, endOfDay, isAfter, startOfDay } from "date-fns";
 import { useMakeTheme } from "../../../common/MakeThemeProvider";
+import { useBranding } from "../../../common/BrandingProvider";
 
 const withDragAndDrop = (() => {
   let fn: any = rawWithDragAndDrop;
@@ -62,6 +63,7 @@ export default function ReservationRequestPage() {
   const { equipmentID } = useParams<{ makerspaceID: string, equipmentID: string }>();
   const user = useCurrentUser();
   const makeTheme = useMakeTheme();
+  const branding = useBranding();
 
   const lightTheme = fallbackTheme.getTheme();
 
@@ -242,7 +244,7 @@ export default function ReservationRequestPage() {
                         fontStyle: "italic"
                       }}
                     >
-                      Calendar for reference only, please email <Link href="mailto:make@rit.edu" color="primary" rel="noopener noreferrer">make@rit.edu</Link> to schedule this equipment.
+                      Calendar for reference only, please {branding.contactEmail === "" ? "contact staff" : <>email <Link href={`mailto:${branding.contactEmail}`} color="primary" rel="noopener noreferrer">{branding.contactEmail}</Link></>} to schedule this equipment.
                     </Typography>
                 }
                 {

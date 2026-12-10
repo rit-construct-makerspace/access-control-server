@@ -10,6 +10,7 @@ import { LocalizationProvider } from '@mui/x-date-pickers';
 import { SiteSettings } from "./types/site_settings/SiteSettings";
 import { MakeTheme } from "./types/site_settings/MakeTheme";
 import { MakeThemeProvider } from "./common/MakeThemeProvider";
+import { BrandingProvider } from "./common/BrandingProvider";
 
 export default function App(props: { siteSettings: SiteSettings, children: ReactNode, apolloClient: ApolloClient }) {
   const [theme, setTheme] = useState(ThemeController.activeTheme.getTheme());
@@ -24,19 +25,21 @@ export default function App(props: { siteSettings: SiteSettings, children: React
 
   return (
     <ApolloProvider client={props.apolloClient}>
-      <LocalizationProvider dateAdapter={AdapterDateFns}>
-        <MakeThemeProvider>
-          <ThemeProvider theme={theme}>
-            <CssBaseline />
-            <IsMobileProvider>
-              <>
-                {props.children}
-                <ToastContainer position="bottom-left" transition={Slide} />
-              </>
-            </IsMobileProvider>
-          </ThemeProvider>
-        </MakeThemeProvider>
-      </LocalizationProvider>
+      <BrandingProvider initialBranding={props.siteSettings.branding}>
+        <LocalizationProvider dateAdapter={AdapterDateFns}>
+          <MakeThemeProvider>
+            <ThemeProvider theme={theme}>
+              <CssBaseline />
+              <IsMobileProvider>
+                <>
+                  {props.children}
+                  <ToastContainer position="bottom-left" transition={Slide} />
+                </>
+              </IsMobileProvider>
+            </ThemeProvider>
+          </MakeThemeProvider>
+        </LocalizationProvider>
+      </BrandingProvider>
     </ApolloProvider>
   );
 }

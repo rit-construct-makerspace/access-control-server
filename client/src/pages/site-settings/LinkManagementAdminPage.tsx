@@ -12,9 +12,11 @@ import QrCodeIcon from '@mui/icons-material/QrCode';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AddIcon from '@mui/icons-material/Add';
+import { siteBaseUrl, useBranding } from "../../common/BrandingProvider";
 
 
 export default function LinkManagementAdminPage() {
+  const branding = useBranding();
 
   const getCustomUrlsResult = useQuery(GET_ALL_CUSTOM_URLS);
 
@@ -38,7 +40,7 @@ export default function LinkManagementAdminPage() {
   }
 
   async function copyShortLink(link: string) {
-    await navigator.clipboard.writeText(`https://make.rit.edu/${link}`);
+    await navigator.clipboard.writeText(`${siteBaseUrl(branding.siteDomain)}/${link}`);
     toast.success("Link copied to clipboard");
   }
 

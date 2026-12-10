@@ -10,6 +10,7 @@ import InventoryIcon from '@mui/icons-material/Inventory';
 import HistoryIcon from '@mui/icons-material/History';
 import AnnouncementIcon from '@mui/icons-material/Announcement';
 import PaletteIcon from '@mui/icons-material/Palette';
+import BrandingWatermarkIcon from '@mui/icons-material/BrandingWatermark';
 
 export default function AdminBar() {
   const isMobile = useIsMobile();
@@ -51,6 +52,11 @@ export default function AdminBar() {
       primary="Themes"
       to={"/admin/themes"}
       icon={<PaletteIcon />}
+    />
+    <NavLink
+      primary="Branding"
+      to={"/admin/branding"}
+      icon={<BrandingWatermarkIcon />}
     />
   </Stack>
 

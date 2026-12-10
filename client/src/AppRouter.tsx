@@ -49,6 +49,7 @@ import LinkManagementAdminPage from "./pages/site-settings/LinkManagementAdminPa
 import AdminHistoryPage from "./pages/site-settings/AdminHistoryPage";
 import ThemeManagementPage from "./pages/site-settings/ThemeManagementPage";
 import NewThemePage from "./pages/site-settings/NewThemePage";
+import BrandingPage from "./pages/site-settings/BrandingPage";
 import ManageThemePage from "./pages/site-settings/ManageThemePage";
 import EquipmentUserInfo from "./pages/makerspace_page/equipment_pages/EquipmentUserInfo";
 
@@ -219,6 +220,7 @@ export const routes = [
                     { path: "/admin/themes", element: <ThemeManagementPage /> },
                     { path: "/admin/themes/new", element: <NewThemePage /> },
                     { path: "/admin/themes/:themeKey", element: <ManageThemePage /> },
+                    { path: "/admin/branding", element: <BrandingPage /> },
 
                     { path: "/admin/inventory", element: <AdminInventoryPage /> },
                     { path: "/admin/makerspaces", element: <ManageMakerspacesAdminPage /> },

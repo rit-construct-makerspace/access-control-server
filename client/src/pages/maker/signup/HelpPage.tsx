@@ -7,16 +7,18 @@ import MakerspaceCard from "../../both/homepage/MakerspaceCard";
 import { useIsMobile } from "../../../common/IsMobileProvider";
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import { useMakeTheme } from "../../../common/MakeThemeProvider";
+import { getPlaceholderImage, useBranding } from "../../../common/BrandingProvider";
 
 export default function HelpPage() {
     const isMobile = useIsMobile();
     const makeTheme = useMakeTheme();
+    const branding = useBranding();
 
     const getMakerspacesResult = useQuery(GET_MAKERSPACES_WITH_HOURS);
 
     return <Stack direction={"column"} alignItems={"center"} padding={"10px"} textAlign={"center"}>
         <title>{`Help | ${makeTheme.title}`}</title>
-        <Typography variant="h3">Welcome to Make @ RIT!</Typography>
+        <Typography variant="h3">{`Welcome to ${makeTheme.title}!`}</Typography>
         <Typography variant="h5">Some info before you begin,</Typography>
         <br />
 
@@ -51,7 +53,7 @@ export default function HelpPage() {
                                 subtitle={space.subtitle}
                                 location={space.location}
                                 hours={space.hours}
-                                imageUrl={space.imageUrl === undefined || space.imageUrl == null || space.imageUrl === "" ? import.meta.env.BASE_URL + "/shed_acronym_vert.jpg" : space.imageUrl}
+                                imageUrl={space.imageUrl === undefined || space.imageUrl == null || space.imageUrl === "" ? getPlaceholderImage() : space.imageUrl}
                                 isMobile={isMobile}
                             />
                         </Grid>
@@ -62,11 +64,14 @@ export default function HelpPage() {
 
         <br />
         <br />
-        <Typography variant="body1" fontSize={"1.5em"}>
-            More info can be found on the docs
-            page <Link component={"a"} href={import.meta.env.VITE_HELP_PAGE_URL} >here</Link> or
-            anytime by clicking the <HelpOutlineIcon /> icon in the footer.
-        </Typography>
+        {
+            branding.helpUrl === "" ? null :
+                <Typography variant="body1" fontSize={"1.5em"}>
+                    More info can be found on the docs
+                    page <Link component={"a"} href={branding.helpUrl} >here</Link> or
+                    anytime by clicking the <HelpOutlineIcon /> icon in the footer.
+                </Typography>
+        }
 
     </Stack>
 }

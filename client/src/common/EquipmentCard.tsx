@@ -9,6 +9,7 @@ import ThemedMarkdown from "./ThemedMarkdown";
 import { memo } from "react";
 import { makeCDNLink } from "./ImageFinder.js";
 import EquipmentTrainingModal from "./EquipmentTrainingModal";
+import { useBranding } from "./BrandingProvider";
 
 interface EquipmentCardProps {
   equipment: Equipment;
@@ -32,6 +33,7 @@ const EquipmentCard = memo(function EquipmentCard(props: EquipmentCardProps) {
   const user = useCurrentUser();
   const navigate = useNavigate();
   const theme = useTheme();
+  const branding = useBranding();
   const isPriviledged = props.staffMode;
   const hasApprovedAccessCheck: boolean = user.accessChecks.some((ac) => Number(ac.equipmentID) === Number(props.equipment.id) && ac.approved)
 
@@ -142,12 +144,17 @@ const EquipmentCard = memo(function EquipmentCard(props: EquipmentCardProps) {
               {
                 props.equipment.byReservationOnly ? (
                   <Typography variant="subtitle1" textAlign={props.isMobile ? "center" : undefined}>
-                    Reservation only. Email{" "}
-                    <Link href={"mailto:make@rit.edu"} target={"_blank"}>
-                      {" "}
-                      make@rit.edu{" "}
-                    </Link>{" "}
-                    to schedule.
+                    Reservation only.
+                    {
+                      branding.contactEmail === "" ? " Contact staff to schedule." : <>
+                        {" "}Email{" "}
+                        <Link href={`mailto:${branding.contactEmail}`} target={"_blank"}>
+                          {" "}
+                          {branding.contactEmail}{" "}
+                        </Link>{" "}
+                        to schedule.
+                      </>
+                    }
                   </Typography>
                 ) : <Typography />
               }

@@ -17,6 +17,7 @@ import ArticleIcon from '@mui/icons-material/Article';
 import TuneIcon from '@mui/icons-material/Tune';
 import LogoutIcon from '@mui/icons-material/Logout';
 import { useMakeTheme } from "../common/MakeThemeProvider";
+import { useBranding } from "../common/BrandingProvider";
 import { makeCDNLink } from "../common/ImageFinder";
 
 const StyledLogo = styled.img`
@@ -30,6 +31,7 @@ export default function TopNav() {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const makeTheme = useMakeTheme();
+  const branding = useBranding();
 
   const currentUser = useCurrentUser();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
@@ -71,13 +73,13 @@ export default function TopNav() {
       newTab={true}
       key={0}
     />,
-    <NavLink
-      to={"https://docs.make.rit.edu"}
+    ...(branding.docsUrl === "" ? [] : [<NavLink
+      to={branding.docsUrl}
       primary={"Knowledge Base"}
       icon={<ArticleIcon />}
       newTab={true}
       key={1}
-    />,
+    />]),
     //Commented out 2-24-26 until we can get the storefront payments working -@jim
     //    <NavLink
     //      to="/storefront"
