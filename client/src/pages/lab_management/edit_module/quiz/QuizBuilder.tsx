@@ -36,6 +36,7 @@ export default function QuizBuilder({
         type: item.type,
         text: item.text,
         options: item.options,
+        ungraded: item.ungraded,
       });
     },
     [handleAdd]

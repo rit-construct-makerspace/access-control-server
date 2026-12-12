@@ -24,6 +24,9 @@ const QuestionBox = memo(function QuestionBox(
     switch (item.type) {
         case QuizItemType.MultipleChoice:
         case QuizItemType.Checkboxes:
+        case QuizItemType.PictureChoice:
+        case QuizItemType.PictureCheckboxes:
+        case QuizItemType.Dropdown:
             return (
                 <QuestionDraft
                     key={item.id}

@@ -238,6 +238,8 @@ export interface TrainingModuleItem {
   text: string;
   options?: ModuleItemOption[];
   correctAnswers?: number;
+  /** Question is collected for statistics only and excluded from grading */
+  ungraded?: boolean;
   hint: string;
   affirmation: string;
 }

@@ -23,6 +23,7 @@ interface ChoiceSummary {
   questionText: string;
   correct: boolean;
   comment: string;
+  ungraded?: boolean;
 }
 
 const styles = {
@@ -42,7 +43,7 @@ export default function SubmissionCard({ summary }: ResultsCardProps) {
 
   //const summaryObj: Array<ChoiceSummary> = JSON.parse(summary);
 
-  const summaryObj = summary;
+  const summaryObj = summary.filter((s) => !s.ungraded);
 
   return (
     <Card sx={{ width: (isMobile ? "90vw" : 0.85) }}>
