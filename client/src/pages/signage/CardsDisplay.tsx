@@ -49,12 +49,12 @@ export default function CardsDisplay() {
                             component="img"
                             src={makeCDNLink(card.imageUrl)}
                             alt={card.title}
-                            sx={{ height: "32vh", aspectRatio: "4 / 3", objectFit: "cover", borderRadius: 2, flexShrink: 0 }}
+                            sx={{ height: "36vh", aspectRatio: "4 / 3", objectFit: "cover", borderRadius: 2, flexShrink: 0 }}
                           />
                         ) : null}
                         <Stack spacing={1} minWidth={0}>
-                          <Typography fontSize={64} lineHeight={1.1} color="primary" fontWeight="bold">{card.title}</Typography>
-                          {card.date ? <Typography variant="h4" color="text.secondary">{formatCardDate(card.date)}</Typography> : null}
+                          <Typography                           fontSize={80} lineHeight={1.1} color="primary" fontWeight="bold">{card.title}</Typography>
+                                                    {card.date ? <Typography variant="h3" color="text.secondary">{formatCardDate(card.date)}</Typography> : null}
                         </Stack>
                       </Stack>
                       {/* Long text is cut off with a fade rather than pushing the page past the screen */}
@@ -64,7 +64,7 @@ export default function CardsDisplay() {
                         overflow="hidden"
                         sx={{ maskImage: "linear-gradient(to bottom, black 80%, transparent 100%)" }}
                       >
-                        <Typography variant="h4" component="div">
+                        <Typography fontSize={56} lineHeight={1.3} component="div">
                           <ThemedMarkdown>{card.description}</ThemedMarkdown>
                         </Typography>
                       </Box>
