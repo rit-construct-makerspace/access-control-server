@@ -19,7 +19,7 @@ export default function HomeCardView({ card }: HomeCardViewProps) {
           component="img"
           image={makeCDNLink(card.imageUrl)}
           alt={card.title ?? ""}
-          sx={{ aspectRatio: "3 / 4", width: "100%", objectFit: "cover" }}
+          sx={{ aspectRatio: "4 / 3", width: "100%", objectFit: "cover" }}
         />
       ) : null}
       <CardContent sx={{ flexGrow: 1 }}>

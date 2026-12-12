@@ -49,7 +49,7 @@ export default function CardsDisplay() {
                             component="img"
                             src={makeCDNLink(card.imageUrl)}
                             alt={card.title}
-                            sx={{ height: "32vh", aspectRatio: "3 / 4", objectFit: "cover", borderRadius: 2, flexShrink: 0 }}
+                            sx={{ height: "32vh", aspectRatio: "4 / 3", objectFit: "cover", borderRadius: 2, flexShrink: 0 }}
                           />
                         ) : null}
                         <Stack spacing={1} minWidth={0}>
