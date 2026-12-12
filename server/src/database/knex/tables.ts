@@ -344,6 +344,15 @@ export interface ReaderLogRow {
   log: object;
 }
 
+export interface HomeCardRow {
+  id: number;
+  title: string;
+  description: string;
+  imageUrl: string | null;
+  linkUrl: string | null;
+  date: string | null;
+}
+
 export interface AnnouncementRow {
   id: number;
   title: string;
@@ -932,6 +941,7 @@ declare module "knex/types/tables.js" {
     FirmwareLocations: FirmwareLocationRow;
     Themes: ThemeRow;
     SiteBranding: SiteBrandingRow;
+    HomeCards: HomeCardRow;
     EmailTemplates: EmailTemplateRow;
     SignupForm: SignupFormRow;
     UploadedFiles: UploadedFileRow;

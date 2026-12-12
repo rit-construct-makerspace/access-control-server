@@ -1,0 +1,83 @@
+import { useQuery } from "@apollo/client/react";
+import { Box, LinearProgress, Slide, Stack, Typography } from "@mui/material";
+import { useEffect, useState } from "react";
+import QRCode from "react-qr-code";
+import RequestWrapper2 from "../../common/RequestWrapper2";
+import ThemedMarkdown from "../../common/ThemedMarkdown";
+import { makeCDNLink } from "../../common/ImageFinder";
+import { siteBaseUrl, useBranding } from "../../common/BrandingProvider";
+import { formatCardDate, GET_HOME_CARDS, HomeCard, MAX_HOME_CARDS } from "../../queries/homeCardQueries";
+
+/** Full-screen signage page that cycles through the home page cards */
+export default function CardsDisplay() {
+  const branding = useBranding();
+  const cardsResult = useQuery(GET_HOME_CARDS, { pollInterval: 300000 });
+
+  const [progress, setProgress] = useState(0);
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setProgress((old) => {
+        if (old >= 100) {
+          setIndex((i) => i + 1);
+          return 0;
+        }
+        return old + 1;
+      });
+    }, 200);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <RequestWrapper2
+      result={cardsResult}
+      render={(data) => {
+        const cards: HomeCard[] = (data.getHomeCards ?? []).slice(0, MAX_HOME_CARDS);
+        const card = cards.length > 0 ? cards[index % cards.length] : undefined;
+
+        return (
+          <Stack width="100%" height="100vh" justifyContent="space-between">
+            <Stack height="100%" justifyContent="space-between" overflow="hidden">
+              <Slide direction="down" in={progress < 99 && progress > 1} appear={false}>
+                <Box>
+                  {card ? (
+                    <Stack width="100%" padding="25px" spacing={2} alignItems="center">
+                      {card.imageUrl ? (
+                        <Box
+                          component="img"
+                          src={makeCDNLink(card.imageUrl)}
+                          alt={card.title}
+                          sx={{ maxHeight: "40vh", maxWidth: "100%", objectFit: "contain" }}
+                        />
+                      ) : null}
+                      {card.date ? <Typography variant="h4" color="text.secondary">{formatCardDate(card.date)}</Typography> : null}
+                      <Typography fontSize={80} textAlign="center" color="primary" fontWeight="bold">{card.title}</Typography>
+                      <Typography variant="h3" textAlign="center" component="div">
+                        <ThemedMarkdown>{card.description}</ThemedMarkdown>
+                      </Typography>
+                    </Stack>
+                  ) : (
+                    <Typography variant="h2" textAlign="center" padding="25px">Nothing to show yet.</Typography>
+                  )}
+                </Box>
+              </Slide>
+              <Stack direction="row" alignItems="center" justifyContent="center" spacing={4} pb="10px">
+                {branding.siteDomain === "" ? null : (
+                  <Typography variant="h3">
+                    For more information, go to:{" "}
+                    <Typography component="span" sx={{ textDecoration: "underline" }} fontSize={72} color="primary">
+                      {branding.siteDomain}
+                    </Typography>
+                  </Typography>
+                )}
+                <QRCode value={siteBaseUrl(branding.siteDomain)} size={256} style={{ padding: "10px", height: "auto", maxWidth: "100%" }} />
+              </Stack>
+            </Stack>
+            <LinearProgress variant="determinate" value={progress} sx={{ height: "30px" }} />
+          </Stack>
+        );
+      }}
+    />
+  );
+}

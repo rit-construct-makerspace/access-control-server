@@ -7,6 +7,8 @@ import { GET_MAKERSPACES_WITH_HOURS, MakerspaceWithHours } from "../../../querie
 import MakerspaceCard from "./MakerspaceCard";
 import { Announcement, GET_ANNOUNCEMENTS } from "../../../queries/announcementsQueries";
 import AnnouncementCard from "./AnnouncementCard";
+import HomeCardView from "./HomeCardView";
+import { GET_HOME_CARDS, HomeCard, MAX_HOME_CARDS } from "../../../queries/homeCardQueries";
 import RequestWrapper2 from "../../../common/RequestWrapper2";
 import GET_EVENTS, { MakeEvent } from "../../../queries/eventQueries";
 import EventCard from "./EventCard";
@@ -26,6 +28,7 @@ export function Dashboard() {
 
   const getMakerspacesResult = useQuery(GET_MAKERSPACES_WITH_HOURS);
   const getAnnouncementsResult = useQuery(GET_ANNOUNCEMENTS);
+  const getHomeCardsResult = useQuery(GET_HOME_CARDS);
   const getEvents = useQuery(GET_EVENTS);
 
 
@@ -112,7 +115,12 @@ export function Dashboard() {
       <RequestWrapper2
         result={getAnnouncementsResult}
         render={(data) => {
-          const announcements: Announcement[] = data.getAllAnnouncements;
+          const announcements: Announcement[] = data.getAllAnnouncements ?? [];
+
+          // Hide the section entirely when there is nothing to announce
+          if (announcements.length === 0) {
+            return <></>;
+          }
 
           return (
             <>
@@ -132,23 +140,61 @@ export function Dashboard() {
                 marginLeft={isMobile ? "0px" : "20px"}
                 spacing={2}
               >
-                {announcements.length === 0 ? (
-                  <Typography variant="body1" textAlign="center">
-                    No announcements. Check back soon!
-                  </Typography>
-                ) : (
-                  announcements.map((thisAnnouncement: Announcement) => (
-                    <Grid>
-                      <AnnouncementCard announcement={thisAnnouncement} />
-                    </Grid>
-                  ))
-                )}
+                {announcements.map((thisAnnouncement: Announcement) => (
+                  <Grid>
+                    <AnnouncementCard announcement={thisAnnouncement} />
+                  </Grid>
+                ))}
               </Grid>
             </>
           );
         }}
       />
-      {/* Upcoming Events */}
+      {/* News / links cards */}
+      {branding.cardsHidden === "true" ? null : (
+        <RequestWrapper2
+          result={getHomeCardsResult}
+          render={(data) => {
+            const cards: HomeCard[] = (data.getHomeCards ?? []).slice(0, MAX_HOME_CARDS);
+            if (cards.length === 0 && !adminMode) {
+              return <></>;
+            }
+
+            return (
+              <>
+                <Stack direction="row" spacing={2} alignItems="center" margin="30px 30px 10px 30px">
+                  <Typography variant={isMobile ? "h4" : "h3"}>{branding.cardsTitle}</Typography>
+                  {adminMode ? (
+                    <IconButton onClick={() => navigate("/admin/cards")} sx={{ color: "gray" }}>
+                      <EditIcon />
+                    </IconButton>
+                  ) : undefined}
+                </Stack>
+                <Grid
+                  container
+                  alignItems={isMobile ? "center" : "stretch"}
+                  justifyContent={isMobile ? "center" : "flex-start"}
+                  width="auto"
+                  marginLeft={isMobile ? "0px" : "20px"}
+                  spacing={2}
+                >
+                  {cards.length === 0 ? (
+                    <Typography variant="body1" marginLeft="10px">
+                      No cards yet. Use the edit button to add some.
+                    </Typography>
+                  ) : (
+                    cards.map((card: HomeCard) => (
+                      <Grid key={card.id}>
+                        <HomeCardView card={card} />
+                      </Grid>
+                    ))
+                  )}
+                </Grid>
+              </>
+            );
+          }}
+        />
+      )}
       <RequestWrapper2
         result={getEvents}
         render={(data) => {

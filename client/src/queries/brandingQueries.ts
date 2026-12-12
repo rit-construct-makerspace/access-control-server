@@ -24,6 +24,8 @@ const BRANDING_FIELDS = `
   alertText
   alertDismissable
   alertAudience
+  cardsTitle
+  cardsHidden
 `;
 
 export const UPDATE_SITE_BRANDING = gql`

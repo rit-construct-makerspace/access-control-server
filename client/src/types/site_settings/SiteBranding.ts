@@ -22,6 +22,8 @@ export interface SiteBranding {
   alertText: string;
   alertDismissable: string;
   alertAudience: string;
+  cardsTitle: string;
+  cardsHidden: string;
 }
 
 export type SiteBrandingKey = keyof SiteBranding;

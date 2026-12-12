@@ -12,6 +12,8 @@ import HelpPage from "./pages/maker/signup/HelpPage";
 import SignupPage from "./pages/maker/signup/SignupPage";
 import MakerspacePage from "./pages/makerspace_page/MakerspacePage";
 import AnnouncementsDisplay from "./pages/signage/AnnouncementsDisplay";
+import CardsDisplay from "./pages/signage/CardsDisplay";
+import HomeCardsPage from "./pages/lab_management/cards/HomeCardsPage";
 import EventsDisplay from "./pages/signage/EventsDisplay";
 import HoursDisplay from "./pages/signage/HoursDisplay";
 import OnShiftDisplay from "./pages/signage/OnShiftDisplay";
@@ -128,6 +130,7 @@ export const routes = [
         path: "/display",
         children: [
           { path: "/display/announcements", element: <AnnouncementsDisplay /> },
+          { path: "/display/cards", element: <CardsDisplay /> },
           { path: "/display/hours/:makerspaceID", element: <HoursDisplay /> },
           { path: "/display/events", element: <EventsDisplay /> },
           { path: "/display/onshift/:makerspaceID", element: <OnShiftDisplay /> },
@@ -231,6 +234,7 @@ export const routes = [
                     { path: "/admin/announcements", element: <AnnouncementsPage /> },
                     { path: "/admin/announcements/:id", element: <EditAnnouncement /> },
                     { path: "/admin/announcements/new", element: <NewAnnouncementPage /> },
+                    { path: "/admin/cards", element: <HomeCardsPage /> },
 
                     { path: "/admin/themes", element: <ThemeManagementPage /> },
                     { path: "/admin/themes/new", element: <NewThemePage /> },

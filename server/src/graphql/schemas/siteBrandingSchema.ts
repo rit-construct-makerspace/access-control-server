@@ -25,6 +25,8 @@ export const SiteBrandingTypeDefs = gql`
     alertText: String!
     alertDismissable: String!
     alertAudience: String!
+    cardsTitle: String!
+    cardsHidden: String!
   }
 
   input SiteBrandingInput {
@@ -51,6 +53,8 @@ export const SiteBrandingTypeDefs = gql`
     alertText: String
     alertDismissable: String
     alertAudience: String
+    cardsTitle: String
+    cardsHidden: String
   }
 
   extend type Query {
