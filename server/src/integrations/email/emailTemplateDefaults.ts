@@ -2,7 +2,7 @@ import { TemplateValues } from "./emailTemplateEngine.js";
 
 export type EmailTemplateKey =
     | "hold_placed" | "cc_balance_change" | "training_expiry" | "reservation_status"
-    | "welcome" | "account_invite" | "credits_pending";
+    | "welcome" | "account_invite" | "credits_pending" | "forgot_id";
 
 export interface EmailTemplateVariable {
     name: string;
@@ -170,6 +170,24 @@ You were issued **{{amount}}** in MakeACS Construct Credits for the following re
 > {{reason}}
 
 Create your account by [logging in]({{appUrl}}) with this email address to claim them.`,
+    },
+    {
+        key: "forgot_id",
+        name: "Forgot ID",
+        description: "Sent to a user when staff remind them they left their ID card behind.",
+        variables: [
+            { name: "firstName", description: "The user's first name", example: "Alex" },
+        ],
+        defaultSubject: "MakeACS: You Forgot Your ID",
+        defaultBody: `![MakeACS Logo](https://demo.makeacs.com/api/uploads/63576cad-6ffb-4da0-9f31-5d1ebf251c64)
+
+# You Forgot Your ID
+
+Hi {{firstName}},
+
+Staff noticed you were at the makerspace without your ID card. Your ID is needed to access the space and use equipment, so please remember to bring it with you next time.
+
+Questions? Email [contact@example.com](mailto:contact@example.com).`,
     },
 ];
 

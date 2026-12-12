@@ -3,13 +3,21 @@ import { useIsMobile } from "../../../../common/IsMobileProvider";
 import UserAvatar from "../../../../common/UserAvatar";
 import FileUploadButton from "../../../../common/FileUploadButton";
 import { useMutation } from "@apollo/client/react";
+import { gql } from "@apollo/client";
 import { toast } from "react-toastify";
 import { GET_USER, SET_USER_PROFILE_PICTURE } from "../../../../queries/userQueries";
 import { useNavigate, useParams } from "react-router-dom";
 import HistoryIcon from "@mui/icons-material/History";
+import BadgeIcon from "@mui/icons-material/Badge";
 import InfoBlob from "../InfoBlob";
 import SignupAnswerBlobs from "../SignupAnswerBlobs";
 import { format, parseISO } from "date-fns";
+
+const SEND_FORGOT_ID_EMAIL = gql`
+  mutation SendForgotIdEmail($userID: ID!) {
+    sendForgotIdEmail(userID: $userID)
+  }
+`;
 
 
 interface InfoProps {
@@ -26,7 +34,10 @@ export default function Info(props: InfoProps) {
     onCompleted: () => toast.success("Profile picture updated", { position: "bottom-left" }),
     onError: (e) => toast.error(e.message, { position: "bottom-left" }),
   });
-
+  const [sendForgotId, { loading: sendingForgotId }] = useMutation(SEND_FORGOT_ID_EMAIL, {
+    onCompleted: () => toast.success("Reminder email sent", { position: "bottom-left" }),
+    onError: (e) => toast.error(e.message, { position: "bottom-left" }),
+  });
 
   return (
     <Stack>
@@ -69,18 +80,26 @@ export default function Info(props: InfoProps) {
             </Stack>
           </Stack>
         </Stack>
+        <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ height: "max-content" }}>
+        <Button
+          startIcon={<BadgeIcon />}
+          variant="outlined"
+          disabled={sendingForgotId}
+          onClick={() => sendForgotId({ variables: { userID: props.user.id } })}
+          size={isMobile ? "small" : undefined}
+        >
+          Forgot ID
+        </Button>
         <Button
           startIcon={<HistoryIcon />}
           variant="contained"
           color="secondary"
           onClick={() => navigate(`/makerspace/${makerspaceID}/history?q=<user:${props.user.id}:`)}
           size={isMobile ? "small" : undefined}
-          sx={{
-            height: "max-content"
-          }}
         >
           View logs
         </Button>
+        </Stack>
       </Stack>
       {
         isMobile ? null
