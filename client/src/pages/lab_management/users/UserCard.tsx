@@ -9,6 +9,7 @@ interface UserCardProps {
 }
 
 export default function UserCard({ user, onClick }: UserCardProps) {
+  const fullName = `${user.firstName} ${user.lastName}`.trim();
   return (
     <Card elevation={2} sx={{
       mr: 2, mb: 2
@@ -30,19 +31,17 @@ export default function UserCard({ user, onClick }: UserCardProps) {
             textAlign="center"
             lineHeight={1.25}
             flex={1}
+            sx={{ overflowWrap: "anywhere" }}
           >
-            {`${user.firstName} ${user.lastName}`}
-            <br />
-            <Typography
-              variant="caption"
-              fontWeight={200}
-              width={120}
-              textAlign="center"
-              lineHeight={1}
-              flex={1}
-            >
-              {`${user.username}`}
-            </Typography>
+            {fullName}
+            {user.username && user.username !== fullName && (
+              <>
+                <br />
+                <Typography variant="caption" fontWeight={200} lineHeight={1} component="span">
+                  {user.username}
+                </Typography>
+              </>
+            )}
           </Typography>
 
           <PrivilegeChip user={user} />
