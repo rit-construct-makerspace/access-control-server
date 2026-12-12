@@ -66,6 +66,8 @@ import DeviceResolver from "./resolvers/deviceResolver.js";
 import { ThemeTypeDefs } from "./schemas/themeSchema.js";
 import ThemeResolver from "./resolvers/themeResolver.js";
 import { SiteBrandingTypeDefs } from "./schemas/siteBrandingSchema.js";
+import { HomeCardsTypeDefs } from "./schemas/homeCardsSchema.js";
+import HomeCardsResolver from "./resolvers/homeCardsResolver.js";
 import SiteBrandingResolver from "./resolvers/siteBrandingResolver.js";
 import { EmailTemplateTypeDefs } from "./schemas/emailTemplateSchema.js";
 import EmailTemplateResolver from "./resolvers/emailTemplateResolver.js";
@@ -117,6 +119,7 @@ export const schema = makeExecutableSchema({
     DeviceTypeDefs,
     ThemeTypeDefs,
     SiteBrandingTypeDefs,
+    HomeCardsTypeDefs,
     EmailTemplateTypeDefs,
     SignupFormTypeDefs,
     ShiftsTypeDefs,
@@ -155,6 +158,7 @@ export const schema = makeExecutableSchema({
     DeviceResolver,
     ThemeResolver,
     SiteBrandingResolver,
+    HomeCardsResolver,
     EmailTemplateResolver,
     SignupFormResolver,
     ShiftsResolver,

@@ -24,6 +24,8 @@ export interface SiteBranding {
   alertText: string; // Markdown message
   alertDismissable: string; // "true" lets users close the alert
   alertAudience: string; // "everyone" or "users" (logged-in only)
+  cardsTitle: string; // Heading of the home page news/links cards section
+  cardsHidden: string; // "true" hides the cards section on the home page
 }
 
 export type SiteBrandingKey = keyof SiteBranding;
@@ -51,7 +53,9 @@ export const SITE_BRANDING_KEYS: SiteBrandingKey[] = [
   "alertIcon",
   "alertText",
   "alertDismissable",
-  "alertAudience"
+  "alertAudience",
+  "cardsTitle",
+  "cardsHidden"
 ];
 
 // Environment variable and fallback for each setting
@@ -81,7 +85,9 @@ const ENV_DEFAULTS: Record<SiteBrandingKey, { env: string, fallback: string }> =
   alertIcon: { env: "SITE_ALERT_ICON", fallback: "" },
   alertText: { env: "SITE_ALERT_TEXT", fallback: "" },
   alertDismissable: { env: "SITE_ALERT_DISMISSABLE", fallback: "true" },
-  alertAudience: { env: "SITE_ALERT_AUDIENCE", fallback: "everyone" }
+  alertAudience: { env: "SITE_ALERT_AUDIENCE",   fallback: "everyone" },
+    cardsTitle: { env: "SITE_CARDS_TITLE", fallback: "News & Links" },
+    cardsHidden: { env: "SITE_CARDS_HIDDEN", fallback: "false" }
 };
 
 export function getEnvBranding(): SiteBranding {

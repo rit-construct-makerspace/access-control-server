@@ -7,41 +7,19 @@ import { Stack } from "@mui/system";
 import { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import ThemedMarkdown from "../../common/ThemedMarkdown";
-
-let listLength = 0;
-let index = 0;
+import { slideClockState } from "./slideClock";
 
 export default function AnnouncementsDisplay() {
   const branding = useBranding();
 
   const getAnnouncementsResult = useQuery(GET_ANNOUNCEMENTS, { pollInterval: 300000 });
 
-  const [progress, setProgress] = useState(0);
-
-  function handleNextAnnouncement() {
-    if (index + 1 < listLength) {
-      index = index + 1;
-    } else {
-      index = 0;
-    }
-  }
+  const [clock, setClock] = useState(() => slideClockState());
+  const progress = clock.progress;
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setProgress((oldProgress) => {
-        const newProgress = oldProgress === 100 ? 0 : Math.min(oldProgress + 1, 100);
-
-        if (newProgress < oldProgress) {
-          handleNextAnnouncement();
-        }
-
-        return newProgress;
-      })
-    }, 200);
-
-    return () => {
-      clearInterval(timer);
-    };
+    const timer = setInterval(() => setClock(slideClockState()), 200);
+    return () => clearInterval(timer);
   }, []);
 
   return (
@@ -60,7 +38,7 @@ export default function AnnouncementsDisplay() {
         );
       });
 
-      listLength = announcementGraphics.length;
+      const index = announcementGraphics.length > 0 ? clock.cycle % announcementGraphics.length : 0;
 
       return (
         <Stack width="100%" height="100vh" justifyContent="space-between">

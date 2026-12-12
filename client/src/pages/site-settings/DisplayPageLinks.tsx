@@ -19,6 +19,7 @@ interface DisplayPage {
 /** Every signage page under /display (keep in sync with AppRouter.tsx) */
 const DISPLAY_PAGES: DisplayPage[] = [
   { title: "Announcements", path: "/display/announcements", perMakerspace: false, description: "Rotating site-wide announcements for lobby screens." },
+  { title: "News & Link Cards", path: "/display/cards", perMakerspace: false, description: "Rotating news, blog and link cards from the home page." },
   { title: "Events", path: "/display/events", perMakerspace: false, description: "Upcoming events across the site." },
   { title: "Hours", path: "/display/hours/:makerspaceID", perMakerspace: true, description: "Opening hours for one makerspace." },
   { title: "Staff On Shift", path: "/display/onshift/:makerspaceID", perMakerspace: true, description: "Public: who is on shift right now in one makerspace, with picture, name, pronouns and tags." },

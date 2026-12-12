@@ -9,6 +9,7 @@ import LinkIcon from '@mui/icons-material/Link';
 import InventoryIcon from '@mui/icons-material/Inventory';
 import HistoryIcon from '@mui/icons-material/History';
 import AnnouncementIcon from '@mui/icons-material/Announcement';
+import ViewModuleIcon from '@mui/icons-material/ViewModule';
 import PaletteIcon from '@mui/icons-material/Palette';
 import BrandingWatermarkIcon from '@mui/icons-material/BrandingWatermark';
 import AssignmentIcon from '@mui/icons-material/Assignment';
@@ -49,6 +50,11 @@ export default function AdminBar() {
       primary={"Announcements"}
       to={"/admin/announcements"}
       icon={<AnnouncementIcon />}
+    />
+    <NavLink
+      primary={"Cards"}
+      to={"/admin/cards"}
+      icon={<ViewModuleIcon />}
     />
     <NavLink
       primary="Themes"

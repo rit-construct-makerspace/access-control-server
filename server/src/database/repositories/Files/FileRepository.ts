@@ -25,6 +25,7 @@ export async function deleteUnusedFiles(): Promise<number> {
     delete from "UploadedFiles" f
     where f."createdAt" < now() - interval '1 day'
       and not exists (select 1 from "Makerspaces" x where x."imageUrl" = f.id)
+      and not exists (select 1 from "HomeCards" x where x."imageUrl" = f.id)
       and not exists (select 1 from "Equipment" x where x."imageUrl" = f.id)
       and not exists (select 1 from "InventoryItem" x where x."image" = f.id)
       and not exists (select 1 from "ToolItemTypes" x where x."imageUrl" = f.id)
