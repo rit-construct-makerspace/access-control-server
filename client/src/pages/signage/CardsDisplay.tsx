@@ -7,25 +7,19 @@ import ThemedMarkdown from "../../common/ThemedMarkdown";
 import { makeCDNLink } from "../../common/ImageFinder";
 import { siteBaseUrl, useBranding } from "../../common/BrandingProvider";
 import { formatCardDate, GET_HOME_CARDS, HomeCard, MAX_HOME_CARDS } from "../../queries/homeCardQueries";
+import { CARDS_OFFSET_MS, slideClockState } from "./slideClock";
 
 /** Full-screen signage page that cycles through the home page cards */
 export default function CardsDisplay() {
   const branding = useBranding();
   const cardsResult = useQuery(GET_HOME_CARDS, { pollInterval: 300000 });
 
-  const [progress, setProgress] = useState(0);
-  const [index, setIndex] = useState(0);
+  const [clock, setClock] = useState(() => slideClockState(CARDS_OFFSET_MS));
+  const progress = clock.progress;
+  const index = clock.cycle;
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setProgress((old) => {
-        if (old >= 100) {
-          setIndex((i) => i + 1);
-          return 0;
-        }
-        return old + 1;
-      });
-    }, 200);
+    const timer = setInterval(() => setClock(slideClockState(CARDS_OFFSET_MS)), 200);
     return () => clearInterval(timer);
   }, []);
 
