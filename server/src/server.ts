@@ -290,7 +290,7 @@ async function startServer() {
 
       const certString = await response.text();
       // normalize \r\n to \n
-      setReaderCertCA(certString.replace(/\r/g, ""));
+      await setReaderCertCA(certString.replace(/\r/g, ""));
       console.log("Successfully updated root cert. New cert ends in ", certString.substring(certString.length - 50, certString.length - 27))
       lastCertUpdateTime = new Date()
     } catch (error) {
@@ -310,6 +310,7 @@ async function startServer() {
 
     const device = await getDeviceBySN(SN);
     if (device == null) {
+      console.error(`rootCA: no device with SN ${SN}`);
       return res.status(404).send();
     }
 
@@ -321,6 +322,7 @@ async function startServer() {
 
     const certca = (await getReaderCertCA())?.value;
     if (certca == null) {
+      console.error("rootCA: no root cert stored yet");
       return res.status(404).send();
     }
     const textForSha = `${device.SN}:${await device.generateKey()}:${certca}`
