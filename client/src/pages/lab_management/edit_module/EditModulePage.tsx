@@ -17,7 +17,7 @@ import UnarchiveIcon from "@mui/icons-material/Unarchive";
 import SaveIcon from "@mui/icons-material/Save";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { useImmer } from "use-immer";
-import { Module, QuizItem, QuizItemType } from "../../../types/Quiz";
+import { Module, QUESTION_TYPES, QuizItem } from "../../../types/Quiz";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { DropResult } from "@hello-pangea/dnd";
@@ -100,7 +100,7 @@ export default function EditModulePage({
     if (module.quiz.some(
       (question) => {
         // We filter to these types of questions because the 
-        if ([QuizItemType.Checkboxes, QuizItemType.MultipleChoice].includes(question.type)) {
+        if (QUESTION_TYPES.includes(question.type) && !question.ungraded) {
           return !question.options?.some((option) => option.correct)
         }
       }

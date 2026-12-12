@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Module, QuizItemType } from "../../../types/Quiz";
+import { Module, QUESTION_TYPES, QuizItemType } from "../../../types/Quiz";
 import { useImmer } from "use-immer";
 import { Button, Card, CardContent, Stack, Typography } from "@mui/material";
 import Question from "./Question";
@@ -70,11 +70,11 @@ export default function QuizTaker({ module }: QuizTakerProps) {
   const makeTheme = useMakeTheme();
 
   const initialAnswerSheet = module.quiz
-    .filter((item) => item.type === QuizItemType.MultipleChoice || item.type === QuizItemType.Checkboxes)
+    .filter((item) => QUESTION_TYPES.includes(item.type))
     .map((item) => ({ itemID: item.id, optionIDs: [] }));
 
   const answerSheetReq = module.quiz
-    .filter((item) => item.type === QuizItemType.MultipleChoice || item.type === QuizItemType.Checkboxes)
+    .filter((item) => QUESTION_TYPES.includes(item.type))
     .map((item) => ({ itemID: item.id, reqCount: item.correctAnswers }));
 
   const [answerSheet, setAnswerSheet] = useImmer<AnswerSheet>(initialAnswerSheet);
@@ -199,6 +199,8 @@ export default function QuizTaker({ module }: QuizTakerProps) {
               </Typography>
             );
           case QuizItemType.MultipleChoice:
+          case QuizItemType.PictureChoice:
+          case QuizItemType.Dropdown:
             return (
               <Question
                 selectedOptionIDs={selectedOptionIDs}
@@ -209,6 +211,7 @@ export default function QuizTaker({ module }: QuizTakerProps) {
               />
             );
           case QuizItemType.Checkboxes:
+          case QuizItemType.PictureCheckboxes:
             return (
               <Question
                 selectedOptionIDs={selectedOptionIDs}

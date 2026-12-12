@@ -2,22 +2,24 @@ import { memo } from "react";
 import {
   Button,
   CardContent,
+  FormControlLabel,
   MenuItem,
   Select,
   Stack,
+  Switch,
   TextField,
 } from "@mui/material";
 import OptionDraft from "./OptionDraft";
 import QuizItemDraft from "./QuizItemDraft";
 import { v4 as uuidv4 } from "uuid";
 import produce, { Draft } from "immer";
-import { Option, QuizItem, QuizItemType } from "../../../../types/Quiz";
+import { MULTI_ANSWER_TYPES, Option, QuizItem, QuizItemType, SINGLE_ANSWER_TYPES } from "../../../../types/Quiz";
 
 function updateOptions(
   draft: Draft<Required<QuizItem>>,
   clickedOptionId: string
 ) {
-  if (draft.type === QuizItemType.Checkboxes) {
+  if (MULTI_ANSWER_TYPES.includes(draft.type)) {
     const clickedOptionIndex = draft.options.findIndex(
       (option) => option.id === clickedOptionId
     );
@@ -26,15 +28,15 @@ function updateOptions(
       !draft.options[clickedOptionIndex].correct;
   }
 
-  if (draft.type === QuizItemType.MultipleChoice) {
+  if (SINGLE_ANSWER_TYPES.includes(draft.type)) {
     draft.options.forEach((o) => (o.correct = o.id === clickedOptionId));
   }
 }
 
-// When switching from a checkboxes to multiple choice, we need to make sure
+// When switching to a single-answer type, we need to make sure
 // we aren't left with multiple correct options (there should only be one)
 function adjustOptionsToQuestionType(draft: Draft<Required<QuizItem>>) {
-  if (draft.type === QuizItemType.MultipleChoice) {
+  if (SINGLE_ANSWER_TYPES.includes(draft.type)) {
     const firstCorrectOptionIndex = draft.options.findIndex((o) => o.correct);
 
     draft.options.forEach(
@@ -75,7 +77,7 @@ const QuestionDraft = memo(function QuestionDraft({
         <Select
           value={question.type}
           size="small"
-          sx={{ ml: "auto", mr: 1, width: 160 }}
+          sx={{ ml: "auto", mr: 1, width: 200 }}
           onChange={(e) => {
             const updatedQuestion = produce(question, (draft) => {
               draft.type = e.target.value as QuizItemType;
@@ -89,6 +91,9 @@ const QuestionDraft = memo(function QuestionDraft({
             Multiple choice
           </MenuItem>
           <MenuItem value={QuizItemType.Checkboxes}>Checkboxes</MenuItem>
+          <MenuItem value={QuizItemType.PictureChoice}>Picture choice</MenuItem>
+          <MenuItem value={QuizItemType.PictureCheckboxes}>Picture checkboxes</MenuItem>
+          <MenuItem value={QuizItemType.Dropdown}>Drop-down list</MenuItem>
         </Select>
       }
     >
@@ -103,6 +108,18 @@ const QuestionDraft = memo(function QuestionDraft({
             updateQuestion({ ...question, text: e.target.value })
           }
         />
+        <FormControlLabel
+          sx={{ mt: 1 }}
+          control={
+            <Switch
+              checked={!!question.ungraded}
+              onChange={(e) =>
+                updateQuestion({ ...question, ungraded: e.target.checked })
+              }
+            />
+          }
+          label="Non-graded (collect answers only, not counted in the grade)"
+        />
       </CardContent>
 
       <Stack spacing={1} px={1}>
@@ -110,6 +127,7 @@ const QuestionDraft = memo(function QuestionDraft({
           <OptionDraft
             key={option.id}
             questionType={question.type}
+            ungraded={!!question.ungraded}
             option={option}
             onRemove={() => {
               const updatedQuestion = produce(question, (draft) => {

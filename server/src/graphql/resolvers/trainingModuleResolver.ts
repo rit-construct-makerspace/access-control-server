@@ -18,6 +18,7 @@ import * as PassedModuleRepo from "../../database/repositories/Training/PassedRe
 import * as TrainingModuleReo from "../../database/repositories/Training/ModuleRepository.js";
 import { GraphQLError } from "graphql";
 import { getEquipmentByID } from "../../database/repositories/Equipment/EquipmentRepository.js";
+import { calculateGrade, isQuestion } from "../../training/quizQuestions.js";
 
 /**
  * IDs of quizzes that will grant access to 3DPrinterOS Workgroups
@@ -91,6 +92,9 @@ interface ChoiceSummary {
   questionText: string;
   correct: boolean;
   comment: string;
+  /** Ungraded questions only record what was chosen */
+  ungraded?: boolean;
+  selected?: string[];
 }
 
 /**
@@ -499,9 +503,7 @@ const TrainingModuleResolvers = {
           const choiceSummary: ChoiceSummary[] = [];
 
           //Get Questions from quiz
-          const questions = module.quiz.filter((i: any) =>
-            ["CHECKBOXES", "MULTIPLE_CHOICE"].includes(i.type)
-          );
+          const questions = module.quiz.filter((i: any) => isQuestion(i));
 
           for (const question of questions) {
             //Stop if question has no options (invalid format)
@@ -509,6 +511,20 @@ const TrainingModuleResolvers = {
               throw Error(
                 `Module Item ${question.id} of type ${question.type} has no options`
               );
+
+            //Ungraded questions are only recorded, never counted toward the grade
+            if (question.ungraded) {
+              const chosenIDs = args.answerSheet.find((item) => item.itemID === question.id)?.optionIDs ?? [];
+              choiceSummary.push({
+                questionNum: question.id,
+                questionText: question.text,
+                correct: true,
+                comment: "",
+                ungraded: true,
+                selected: question.options.filter((o: any) => chosenIDs.includes(o.id)).map((o: any) => o.text),
+              });
+              continue;
+            }
 
             //Get the correct options
             const correctOptionIDs = question.options
@@ -533,7 +549,7 @@ const TrainingModuleResolvers = {
           }
 
           //Calculate percentage grade
-          const grade = Math.round((correct / (incorrect + correct)) * 100);
+          const grade = calculateGrade(correct, incorrect);
 
           //Insert submission record
           SubmissionRepo.addSubmission(
