@@ -310,6 +310,7 @@ async function startServer() {
 
     const device = await getDeviceBySN(SN);
     if (device == null) {
+      console.error(`rootCA: no device with SN ${SN}`);
       return res.status(404).send();
     }
 
@@ -321,6 +322,7 @@ async function startServer() {
 
     const certca = (await getReaderCertCA())?.value;
     if (certca == null) {
+      console.error("rootCA: no root cert stored yet");
       return res.status(404).send();
     }
     const textForSha = `${device.SN}:${await device.generateKey()}:${certca}`
