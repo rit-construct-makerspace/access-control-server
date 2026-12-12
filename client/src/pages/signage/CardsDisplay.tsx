@@ -42,17 +42,21 @@ export default function CardsDisplay() {
               <Slide direction="down" in={progress < 99 && progress > 1} appear={false}>
                 <Box flexGrow={1} minHeight={0} overflow="hidden" display="flex">
                   {card ? (
-                    <Stack width="100%" padding="25px" spacing={1} alignItems="flex-start" minHeight={0}>
-                      {card.imageUrl ? (
-                        <Box
-                          component="img"
-                          src={makeCDNLink(card.imageUrl)}
-                          alt={card.title}
-                          sx={{ height: "28vh", width: "28vh", aspectRatio: "1 / 1", objectFit: "cover", borderRadius: 2 }}
-                        />
-                      ) : null}
-                      <Typography fontSize={64} lineHeight={1.1} color="primary" fontWeight="bold">{card.title}</Typography>
-                      {card.date ? <Typography variant="h4" color="text.secondary">{formatCardDate(card.date)}</Typography> : null}
+                    <Stack width="100%" padding="25px" spacing={2} minHeight={0}>
+                      <Stack direction="row" spacing={3} alignItems="flex-start">
+                        {card.imageUrl ? (
+                          <Box
+                            component="img"
+                            src={makeCDNLink(card.imageUrl)}
+                            alt={card.title}
+                            sx={{ height: "32vh", aspectRatio: "3 / 4", objectFit: "cover", borderRadius: 2, flexShrink: 0 }}
+                          />
+                        ) : null}
+                        <Stack spacing={1} minWidth={0}>
+                          <Typography fontSize={64} lineHeight={1.1} color="primary" fontWeight="bold">{card.title}</Typography>
+                          {card.date ? <Typography variant="h4" color="text.secondary">{formatCardDate(card.date)}</Typography> : null}
+                        </Stack>
+                      </Stack>
                       {/* Long text is cut off with a fade rather than pushing the page past the screen */}
                       <Box
                         flexGrow={1}
@@ -73,7 +77,7 @@ export default function CardsDisplay() {
               <Stack direction="row" alignItems="center" justifyContent="center" spacing={4} pb="10px">
                 {branding.siteDomain === "" ? null : (
                   <Typography variant="h3">
-                    For more information, go to:{" "}
+                    Read more at:{" "}
                     <Typography component="span" sx={{ textDecoration: "underline" }} fontSize={72} color="primary">
                       {branding.siteDomain}
                     </Typography>
