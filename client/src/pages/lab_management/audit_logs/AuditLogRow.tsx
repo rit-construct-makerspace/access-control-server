@@ -73,7 +73,7 @@ export default function AuditLogRow(props: AuditLogRowProps) {
       {unknownCardTag && canAssociate && (
         <>
           <Button size="small" variant="outlined" sx={{ ml: isMobile ? 0 : 2, flexShrink: 0 }} onClick={() => setAssociateOpen(true)}>
-            Tap to associate
+            Click to associate
           </Button>
           <AssociateCardModal open={associateOpen} onClose={() => setAssociateOpen(false)} cardTagID={unknownCardTag} />
         </>
