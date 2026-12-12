@@ -156,12 +156,12 @@ export function Dashboard() {
           result={getHomeCardsResult}
           render={(data) => {
             const cards: HomeCard[] = (data.getHomeCards ?? []).slice(0, MAX_HOME_CARDS);
-            if (cards.length === 0 && !adminMode) {
+            if (cards.length === 0) {
               return <></>;
             }
 
             return (
-              <>
+              <Box paddingBottom="40px">
                 <Stack direction="row" spacing={2} alignItems="center" margin="30px 30px 10px 30px">
                   <Typography variant={isMobile ? "h4" : "h3"}>{branding.cardsTitle}</Typography>
                   {adminMode ? (
@@ -178,19 +178,13 @@ export function Dashboard() {
                   marginLeft={isMobile ? "0px" : "20px"}
                   spacing={2}
                 >
-                  {cards.length === 0 ? (
-                    <Typography variant="body1" marginLeft="10px">
-                      No cards yet. Use the edit button to add some.
-                    </Typography>
-                  ) : (
-                    cards.map((card: HomeCard) => (
-                      <Grid key={card.id}>
-                        <HomeCardView card={card} />
-                      </Grid>
-                    ))
-                  )}
+                  {cards.map((card: HomeCard) => (
+                    <Grid key={card.id}>
+                      <HomeCardView card={card} />
+                    </Grid>
+                  ))}
                 </Grid>
-              </>
+              </Box>
             );
           }}
         />

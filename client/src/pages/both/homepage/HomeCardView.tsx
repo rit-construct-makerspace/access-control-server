@@ -1,4 +1,4 @@
-import { Card, CardActionArea, CardContent, CardMedia, Typography, useTheme } from "@mui/material";
+import { Button, Card, CardActionArea, CardActions, CardContent, CardMedia, Typography, useTheme } from "@mui/material";
 import { formatCardDate, HomeCard } from "../../../queries/homeCardQueries";
 import ThemedMarkdown from "../../../common/ThemedMarkdown";
 import { useIsMobile } from "../../../common/IsMobileProvider";
@@ -30,6 +30,13 @@ export default function HomeCardView({ card }: HomeCardViewProps) {
           <ThemedMarkdown>{card.description ?? ""}</ThemedMarkdown>
         </Typography>
       </CardContent>
+      {card.linkUrl ? (
+        <CardActions sx={{ justifyContent: "flex-end" }}>
+          <Button component="span" variant="contained" color="info" size="small">
+            Read More
+          </Button>
+        </CardActions>
+      ) : null}
     </>
   );
 
