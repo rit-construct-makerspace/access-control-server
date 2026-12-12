@@ -25,11 +25,14 @@ const RoomResolvers = {
     //Map recentSwipes field to array of recent RoomSwipes
     recentSwipes: async (parent: Room) => {
       const swipes = await RoomRepo.getRecentSwipes(parent.id);
-      return swipes.map(async (s) => ({
-        id: s.id,
-        dateTime: s.dateTime,
-        user: await UserRepo.getUserByID(s.userID),
-      }));
+      // Swipes whose user was deleted have a null userID and cannot be resolved
+      return swipes
+        .filter((s) => s.userID !== null && s.userID !== undefined)
+        .map(async (s) => ({
+          id: s.id,
+          dateTime: s.dateTime,
+          user: await UserRepo.getUserByID(s.userID),
+        }));
     },
 
     trainingModules: async (parent: Room) => {
