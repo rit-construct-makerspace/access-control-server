@@ -48,7 +48,7 @@ export default function CardsDisplay() {
                           component="img"
                           src={makeCDNLink(card.imageUrl)}
                           alt={card.title}
-                          sx={{ maxHeight: "28vh", maxWidth: "45%", objectFit: "contain", borderRadius: 2 }}
+                          sx={{ height: "28vh", width: "28vh", aspectRatio: "1 / 1", objectFit: "cover", borderRadius: 2 }}
                         />
                       ) : null}
                       <Typography fontSize={64} lineHeight={1.1} color="primary" fontWeight="bold">{card.title}</Typography>

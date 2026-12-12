@@ -15,7 +15,12 @@ export default function HomeCardView({ card }: HomeCardViewProps) {
   const content = (
     <>
       {card.imageUrl ? (
-        <CardMedia component="img" height="180" image={makeCDNLink(card.imageUrl)} alt={card.title ?? ""} />
+        <CardMedia
+          component="img"
+          image={makeCDNLink(card.imageUrl)}
+          alt={card.title ?? ""}
+          sx={{ aspectRatio: "1 / 1", width: "100%", objectFit: "cover" }}
+        />
       ) : null}
       <CardContent sx={{ flexGrow: 1 }}>
         {card.date ? (
