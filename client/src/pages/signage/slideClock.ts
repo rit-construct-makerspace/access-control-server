@@ -2,7 +2,7 @@
 export const SLIDE_DURATION_MS = 20000;
 
 /** Offset of the cards display from the announcements display, so they never change at the same instant */
-export const CARDS_OFFSET_MS = 5000;
+export const CARDS_OFFSET_MS = 10000;
 
 /**
  * Derives the slide cycle number and progress (0-100) from the system clock so
