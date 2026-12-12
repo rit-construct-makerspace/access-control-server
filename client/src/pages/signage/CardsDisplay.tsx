@@ -38,27 +38,35 @@ export default function CardsDisplay() {
 
         return (
           <Stack width="100%" height="100vh" justifyContent="space-between">
-            <Stack height="100%" justifyContent="space-between" overflow="hidden">
+            <Stack flexGrow={1} minHeight={0} justifyContent="space-between" overflow="hidden">
               <Slide direction="down" in={progress < 99 && progress > 1} appear={false}>
-                <Box>
+                <Box flexGrow={1} minHeight={0} overflow="hidden" display="flex">
                   {card ? (
-                    <Stack width="100%" padding="25px" spacing={2} alignItems="center">
+                    <Stack width="100%" padding="25px" spacing={1} alignItems="flex-start" minHeight={0}>
                       {card.imageUrl ? (
                         <Box
                           component="img"
                           src={makeCDNLink(card.imageUrl)}
                           alt={card.title}
-                          sx={{ maxHeight: "40vh", maxWidth: "100%", objectFit: "contain" }}
+                          sx={{ maxHeight: "28vh", maxWidth: "45%", objectFit: "contain", borderRadius: 2 }}
                         />
                       ) : null}
+                      <Typography fontSize={64} lineHeight={1.1} color="primary" fontWeight="bold">{card.title}</Typography>
                       {card.date ? <Typography variant="h4" color="text.secondary">{formatCardDate(card.date)}</Typography> : null}
-                      <Typography fontSize={80} textAlign="center" color="primary" fontWeight="bold">{card.title}</Typography>
-                      <Typography variant="h3" textAlign="center" component="div">
-                        <ThemedMarkdown>{card.description}</ThemedMarkdown>
-                      </Typography>
+                      {/* Long text is cut off with a fade rather than pushing the page past the screen */}
+                      <Box
+                        flexGrow={1}
+                        minHeight={0}
+                        overflow="hidden"
+                        sx={{ maskImage: "linear-gradient(to bottom, black 80%, transparent 100%)" }}
+                      >
+                        <Typography variant="h4" component="div">
+                          <ThemedMarkdown>{card.description}</ThemedMarkdown>
+                        </Typography>
+                      </Box>
                     </Stack>
                   ) : (
-                    <Typography variant="h2" textAlign="center" padding="25px">Nothing to show yet.</Typography>
+                    <Typography variant="h2" textAlign="center" padding="25px" width="100%">Nothing to show yet.</Typography>
                   )}
                 </Box>
               </Slide>
