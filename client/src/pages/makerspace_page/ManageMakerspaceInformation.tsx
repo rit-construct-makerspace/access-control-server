@@ -17,7 +17,6 @@ interface MakerspaceInforamtionProps {
   location: string | null;
   hours: MakerspaceHours[];
   imageUrl: string;
-  docsLink: string;
   description: string;
   hiddenStaffActions: string;
 }
@@ -31,13 +30,12 @@ export default function ManageMakerspaceInformation(props: MakerspaceInforamtion
   const [makerspaceSubtitle, setMakerspaceSubtitle] = useState(props.subtitle ?? "");
   const [makerspaceLocation, setMakerspaceLocation] = useState(props.location ?? "");
   const [imgUrl, setImgUrl] = useState(props.imageUrl);
-  const [docsLink, setDocsLink] = useState(props.docsLink);
   const [description, setDescription] = useState(props.description);
   const [hiddenStaffActions, setHiddenStaffActions] = useState(props.hiddenStaffActions);
 
   const handleUpdateMakerspace = useCallback(async () => {
     await updateMakerspace({
-      variables: { id: props.id, name: makerspaceName, subtitle: makerspaceSubtitle, location: makerspaceLocation, imageUrl: imgUrl, docsLink: docsLink, description: description, hiddenStaffActions: hiddenStaffActions },
+      variables: { id: props.id, name: makerspaceName, subtitle: makerspaceSubtitle, location: makerspaceLocation, imageUrl: imgUrl, description: description, hiddenStaffActions: hiddenStaffActions },
       onCompleted() {
         toast.success("Updated makerspace");
       },
@@ -45,7 +43,7 @@ export default function ManageMakerspaceInformation(props: MakerspaceInforamtion
         toast.error(`Failed to update makerspace: ${error.message}`);
       },
     });
-  }, [updateMakerspace, props, makerspaceName, makerspaceSubtitle, makerspaceLocation, imgUrl, docsLink, description, hiddenStaffActions]);
+  }, [updateMakerspace, props, makerspaceName, makerspaceSubtitle, makerspaceLocation, imgUrl, description, hiddenStaffActions]);
 
   useEffect(() => {
     if (imgUrl !== props.imageUrl) {
@@ -80,7 +78,7 @@ export default function ManageMakerspaceInformation(props: MakerspaceInforamtion
           variant="contained"
           startIcon={<SaveIcon />}
           onClick={() => {
-            const changed = makerspaceName !== props.name || makerspaceLocation !== props.location || makerspaceSubtitle !== props.subtitle || docsLink !== props.docsLink || description !== props.description || hiddenStaffActions !== props.hiddenStaffActions;
+            const changed = makerspaceName !== props.name || makerspaceLocation !== props.location || makerspaceSubtitle !== props.subtitle || description !== props.description || hiddenStaffActions !== props.hiddenStaffActions;
             if (changed) handleUpdateMakerspace();
           }}
           fullWidth={isMobile}
@@ -98,12 +96,6 @@ export default function ManageMakerspaceInformation(props: MakerspaceInforamtion
         label="Location"
         value={makerspaceLocation}
         onChange={(e) => (setMakerspaceLocation(e.target.value))}
-        sx={{ width: isMobile ? "100%" : "90%" }}
-      />
-      <TextField
-        label="Docs URL"
-        value={docsLink}
-        onChange={(e) => (setDocsLink(e.target.value))}
         sx={{ width: isMobile ? "100%" : "90%" }}
       />
       <TextField

@@ -77,7 +77,6 @@ export default function ManageMakerspacePage() {
                   location={space.location}
                   hours={space.hours}
                   imageUrl={space.imageUrl}
-                  docsLink={space.docsLink}
                   hiddenStaffActions={space.hiddenStaffActions}
                   description={space.description}
                 />
