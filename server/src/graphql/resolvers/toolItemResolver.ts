@@ -9,7 +9,9 @@ import { borrowItem, createToolItemInstance, deleteToolItemInstance, getToolItem
 import { createToolItemType, deleteToolItemType, getToolItemTypeByID, getToolItemTypes, getToolItemTypesWhereAllowCheckout, updateToolItemType } from "../../database/repositories/Store/ToolItemTypesRepository.js";
 import { getUserByID, getUsersFullName } from "../../database/repositories/Users/UserRepository.js";
 import { ToolItemInstanceInput, ToolItemTypeInput } from "../schemas/toolItemsSchema.js";
-import { getRoomByID } from "../../database/repositories/Rooms/RoomRepository.js";
+import { getRoomByID, hasRoomTrainings } from "../../database/repositories/Rooms/RoomRepository.js";
+import { hasMakerspaceTrainings } from "../../database/repositories/Makerspaces/MakerspaceRespository.js";
+import { isApproved } from "../../database/repositories/Equipment/AccessChecksRepository.js";
 import { createUnassocaitedAuditLog } from "../../database/repositories/AuditLogs/AuditLogRepository.js";
 import { GraphQLError } from "graphql";
 import { getEquipmentByID, hasTrainingModules } from "../../database/repositories/Equipment/EquipmentRepository.js";
@@ -317,8 +319,25 @@ const ToolItemResolver = {
         const orig = await getToolItemInstanceByID(args.instanceID);
         if (!orig) throw new GraphQLError("Type does not exist");
         const origType = await getToolItemTypeByID(orig.typeID);
-        if (origType?.equipmentID && !(await hasTrainingModules(args.userID, origType.equipmentID))) {
-          throw new GraphQLError("Borrower has not completed the trainings required for this tool");
+        if (origType?.equipmentID) {
+          const equipment = await getEquipmentByID(origType.equipmentID);
+          if (equipment) {
+            if (!(await hasTrainingModules(args.userID, equipment.id))) {
+              throw new GraphQLError("Borrower has not completed the trainings required for this tool");
+            }
+            if (equipment.requiresInPerson && !(await isApproved(args.userID, equipment.id))) {
+              throw new GraphQLError("Borrower has not received the staff sign-off required for this tool");
+            }
+            const room = await getRoomByID(equipment.roomID);
+            if (room) {
+              if (!(await hasRoomTrainings(room.id, args.userID))) {
+                throw new GraphQLError("Borrower has not completed the room trainings required for this tool");
+              }
+              if (room.makerspaceID && !(await hasMakerspaceTrainings(room.makerspaceID, args.userID))) {
+                throw new GraphQLError("Borrower has not completed the makerspace trainings required for this tool");
+              }
+            }
+          }
         }
         await createUnassocaitedAuditLog(`{user} loaned tool item '${orig.uniqueIdentifier}' to {user}`, 'admin', { id: user.id, label: getUsersFullName(user) }, { id: reciever.id, label: getUsersFullName(reciever) });
         return borrowItem(args.userID, args.instanceID);
