@@ -1,8 +1,9 @@
+import { useEffect, useState } from "react";
 import styled from "styled-components";
-import { Stack, TextField } from "@mui/material";
+import { Alert, Stack, TextField } from "@mui/material";
 import QuizItemDraft from "./QuizItemDraft";
 import { QuizItem } from "../../../../types/Quiz";
-import { YOUTUBE_IFRAME_PROPS, extractYouTubeId, youtubeEmbedUrl } from "../../../../common/youtube";
+import { YOUTUBE_IFRAME_PROPS, YouTubeCheck, checkYouTubeVideo, extractYouTubeId, youtubeEmbedUrl } from "../../../../common/youtube";
 
 const StyledIFrame = styled.iframe`
   border-radius: 4px;
@@ -25,6 +26,25 @@ export default function YouTubeEmbedDraft({
   onRemove,
   onDuplicate,
 }: YouTubeEmbedProps) {
+  const [check, setCheck] = useState<YouTubeCheck>("valid");
+
+  useEffect(() => {
+    if (!youtubeEmbed.text) {
+      setCheck("valid");
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      checkYouTubeVideo(youtubeEmbed.text, controller.signal).then((r) => {
+        if (!controller.signal.aborted) setCheck(r);
+      });
+    }, 500);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [youtubeEmbed.text]);
+
   return (
     <QuizItemDraft onRemove={onRemove} onDuplicate={()=>onDuplicate(youtubeEmbed)} index={index} itemId={youtubeEmbed.id}>
       <Stack padding={2} spacing={2}>
@@ -36,7 +56,12 @@ export default function YouTubeEmbedDraft({
             updateYoutubeEmbed({ ...youtubeEmbed, text: extractYouTubeId(e.target.value) });
           }}
         />
-        {youtubeEmbed.text && (
+        {check === "invalid" && (
+          <Alert severity="warning">
+            This doesn't look like a valid, embeddable YouTube video. Check the URL for typos.
+          </Alert>
+        )}
+        {youtubeEmbed.text && check !== "invalid" && (
           <StyledIFrame
             src={youtubeEmbedUrl(youtubeEmbed.text)}
             {...YOUTUBE_IFRAME_PROPS}
