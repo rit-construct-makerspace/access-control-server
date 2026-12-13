@@ -187,7 +187,9 @@ Create your account by [logging in]({{appUrl}}) with this email address to claim
 
 Hi {{firstName}},
 
-Staff noticed you were at {{makerspace}} on {{date}} without your ID card. Your ID is needed to access the space and use equipment, so please remember to bring it with you next time.
+You forgot your ID card in the {{makerspace}} makerspace today, {{date}}.
+
+Speak to staff in {{makerspace}} to retrieve your ID. If you do not claim it within 4 days, it will be turned over to Public Safety for disposal.
 
 Questions? Email [contact@example.com](mailto:contact@example.com).`,
     },
