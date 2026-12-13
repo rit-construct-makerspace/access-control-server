@@ -1,4 +1,4 @@
-import { Accordion, AccordionDetails, AccordionSummary, Button, Card, CardContent, IconButton, Link, Typography } from "@mui/material";
+import { Accordion, AccordionDetails, AccordionSummary, Button, Card, CardContent, IconButton, Typography } from "@mui/material";
 import { ModuleStatus, isIncompleteStatus } from "../../common/TrainingModuleUtils";
 import ModuleStatusRow from "../../common/ModuleStatusRow";
 import { Box, Stack } from "@mui/system";
@@ -28,7 +28,7 @@ function HoursCard(hours: MakerspaceHours[], isMobile: boolean) {
   );
 }
 
-function AboutCard({ location, description, docsLink }: FullMakerspace, isMobile: boolean) {
+function AboutCard({ description }: FullMakerspace, isMobile: boolean) {
   return (
     <Card sx={{ width: isMobile ? "100%" : "70%", height: "auto" }}>
       <CardContent>
@@ -36,10 +36,6 @@ function AboutCard({ location, description, docsLink }: FullMakerspace, isMobile
           About
         </Typography>
         <ThemedMarkdown>{description}</ThemedMarkdown>
-        <Typography variant="body1" color="textSecondary">
-          Visit Us: {location}
-        </Typography>
-        See the <Link href={docsLink}>Docs Page</Link> for more information
       </CardContent>
     </Card>
   );
