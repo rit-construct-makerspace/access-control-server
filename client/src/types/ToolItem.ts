@@ -28,6 +28,7 @@ export interface ToolItemType {
   allowCheckout: boolean;
   instances: ToolItemInstance[];
   imageUrl: string;
+  equipmentID?: number | null;
 }
 
 export interface ToolItemInstance {
@@ -56,6 +57,7 @@ export interface ToolItemTypeInput {
   checkinNote?: string;
   allowCheckout?: boolean;
   imageUrl?: string;
+  equipmentID?: number | null;
 }
 
 export interface ToolItemInstanceInput {

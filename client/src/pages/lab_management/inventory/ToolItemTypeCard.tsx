@@ -1,4 +1,4 @@
-import { Box, Card, CardContent, CardHeader, CardMedia, Collapse, Divider, Grid, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Stack, Typography } from "@mui/material";
+import { Box, Card, CardContent, CardHeader, CardMedia, Collapse, Divider, Grid, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Stack, Typography, useTheme } from "@mui/material";
 import { ToolItemInstance, ToolItemType } from "../../../types/ToolItem";
 import ActionButton from "../../../common/ActionButton";
 import EditIcon from '@mui/icons-material/Edit';
@@ -22,6 +22,7 @@ import { makeCDNLink } from "../../../common/ImageFinder.js";
 export function ToolItemTypeCard({ type, handleLoanInstanceClick, handleReturnInstanceClick }: { type: ToolItemType, handleLoanInstanceClick: (item: ToolItemInstance, type: ToolItemType) => void, handleReturnInstanceClick: (item: ToolItemInstance, type: ToolItemType) => void }) {
   const { makerspaceID } = useParams<{ makerspaceID: string }>()
   const navigate = useNavigate();
+  const theme = useTheme();
 
   const [showMenu, setShowMenu] = useState<boolean>(false);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
@@ -78,13 +79,13 @@ export function ToolItemTypeCard({ type, handleLoanInstanceClick, handleReturnIn
           sx={{ width: 150 }} />
         <Box width={"98.5%"} pl={"1.5%"}>
           <CardHeader title={<Typography variant="h4" pt={"2%"}>{type.name}</Typography>} action={isManager(currentUser) && CONTROL_MENU} sx={{ height: 15, pb: 3, pl: 1 }}></CardHeader>
-          <Box my={2} mx={2} py={1} px={1} border={`1px solid ${localStorage.getItem("themeMode") === "dark" ? "#000000" : "#fafafa"}`}>
+          <Box my={2} mx={2} py={1} px={1} border={`1px solid ${theme.palette.divider}`}>
             <ThemedMarkdown>{type.description}</ThemedMarkdown>
           </Box>
         </Box>
       </Stack>
       <Divider />
-      <CardContent sx={{ background: localStorage.getItem("themeMode") === "dark" ? "linear-gradient(to bottom, #1e1e1e, #000000)" : "linear-gradient(to bottom, #ffffff, #fafafa)", p: 0 }}>
+      <CardContent sx={{ backgroundColor: theme.palette.background.default, p: 0 }}>
         <Stack direction={"row"} onClick={() => setShowInstances(!showInstances)} width={"95%"} justifyContent={"space-between"} p={"16px"}>
           <Typography variant="h6">Instances ({type.instances.length})</Typography>
           <Stack direction={"row"} alignItems={"center"} spacing={1}>

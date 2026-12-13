@@ -42,8 +42,17 @@ export async function getToolItemTypeByID(id: number): Promise<ToolItemTypesRow 
  * @param allowCheckout whether instance of this type can be checked out
  * @returns 
  */
-export async function createToolItemType(name: string, defaultLocationRoomID: number | undefined, defaultLocationDescription: string | undefined, description: string | undefined, checkoutNote: string | undefined, checkinNote: string | undefined, allowCheckout: boolean): Promise<ToolItemTypesRow> {
-    return await knex("ToolItemTypes").insert({ name, defaultLocationRoomID, defaultLocationDescription, description, checkoutNote, checkinNote, allowCheckout });
+export async function createToolItemType(name: string, defaultLocationRoomID: number | undefined, defaultLocationDescription: string | undefined, description: string | undefined, checkoutNote: string | undefined, checkinNote: string | undefined, allowCheckout: boolean, equipmentID?: number | null): Promise<ToolItemTypesRow> {
+    return await knex("ToolItemTypes").insert({ name, defaultLocationRoomID, defaultLocationDescription, description, checkoutNote, checkinNote, allowCheckout, equipmentID: equipmentID ?? null });
+}
+
+/**
+ * Fetch Tool Item Types associated with an Equipment card
+ * @param equipmentID ID of Equipment
+ * @returns all matching Tool Item Types
+ */
+export async function getToolItemTypesByEquipment(equipmentID: number): Promise<ToolItemTypesRow[]> {
+    return await knex("ToolItemTypes").select().where({ equipmentID });
 }
 
 /**
@@ -58,7 +67,7 @@ export async function createToolItemType(name: string, defaultLocationRoomID: nu
  * @param allowCheckout new allowCheckout
  * @returns updated Tool Item Type or undefined if not exist
  */
-export async function updateToolItemType(id: number, name: string, defaultLocationRoomID: number | undefined, defaultLocationDescription: string | undefined, description: string | undefined, checkoutNote: string | undefined, checkinNote: string | undefined, allowCheckout: boolean, imageUrl: string | undefined): Promise<ToolItemTypesRow | undefined> {
+export async function updateToolItemType(id: number, name: string, defaultLocationRoomID: number | undefined, defaultLocationDescription: string | undefined, description: string | undefined, checkoutNote: string | undefined, checkinNote: string | undefined, allowCheckout: boolean, imageUrl: string | undefined, equipmentID?: number | null): Promise<ToolItemTypesRow | undefined> {
     return (await knex("ToolItemTypes").update({
         name,
         defaultLocationRoomID,
@@ -67,7 +76,8 @@ export async function updateToolItemType(id: number, name: string, defaultLocati
         checkoutNote,
         checkinNote,
         allowCheckout,
-        imageUrl
+        imageUrl,
+        equipmentID: equipmentID ?? null
     }).where({ id }).returning("*"))[0];
 }
 

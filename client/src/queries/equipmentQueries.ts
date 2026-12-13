@@ -15,6 +15,7 @@ export const GET_EQUIPMENTS = gql`
       }
       numAvailable
       numInUse
+      isLoanerTool
       byReservationOnly
       requiresInPerson
       room {
@@ -61,6 +62,7 @@ export const GET_EQUIPMENT_BY_ID = gql`
       notes
       numAvailable
       numInUse
+      isLoanerTool
       byReservationOnly
       needsWelcome
       requiresTrainerApproval
@@ -95,6 +97,7 @@ export const GET_ANY_EQUIPMENT_BY_ID = gql`
       notes
       numAvailable
       numInUse
+      isLoanerTool
       byReservationOnly
       needsWelcome
       requiresInPerson
@@ -122,6 +125,7 @@ export const GET_CORRESPONDING_MACHINE_BY_READER_ID = gql`
       notes
       numAvailable
       numInUse
+      isLoanerTool
       byReservationOnly
       needsWelcome
       requiresInPerson

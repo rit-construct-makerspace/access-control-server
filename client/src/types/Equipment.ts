@@ -6,6 +6,7 @@ export default interface Equipment {
   trainingModules: any;
   numAvailable: number;
   numInUse: number;
+  isLoanerTool?: boolean;
   byReservationOnly: boolean;
   needsWelcome?: boolean;
   requiresInPerson: boolean;
@@ -28,6 +29,7 @@ export interface EquipmentWithRoom {
   trainingModules: any;
   numAvailable: number;
   numInUse: number;
+  isLoanerTool?: boolean;
   byReservationOnly: boolean;
   schedulable: boolean;
   archived: boolean;

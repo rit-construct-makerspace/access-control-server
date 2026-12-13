@@ -487,6 +487,7 @@ export interface ToolItemTypesRow {
   checkinNote: string;
   allowCheckout: boolean;
   imageUrl: string;
+  equipmentID: number | null;
 }
 
 export interface ToolItemInstancesRow {

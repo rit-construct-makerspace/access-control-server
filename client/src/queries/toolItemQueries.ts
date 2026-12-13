@@ -14,6 +14,7 @@ export const GET_TOOL_ITEM_TYPES_WITH_INSTANCES = gql`
       checkoutNote
       checkinNote
       allowCheckout
+      equipmentID
       instances {
         id
         type {
@@ -202,5 +203,34 @@ export const DELETE_TYPE = gql`
 export const DELETE_INSTANCE = gql`
   mutation DeleteToolItemInstance($id: ID!) {
     deleteToolItemInstance(id: $id)
+  }
+`;
+export const GET_ROOM_EQUIPMENT_FOR_TOOLS = gql`
+  query GetRoomEquipmentForTools {
+    rooms {
+      id
+      equipment {
+        id
+        name
+      }
+    }
+  }
+`;
+
+export const GET_RECENT_SWIPES_FOR_TOOLS = gql`
+  query GetRecentSwipesForTools($id: ID!) {
+    room(id: $id) {
+      id
+      recentSwipes {
+        id
+        dateTime
+        user {
+          id
+          username
+          firstName
+          lastName
+        }
+      }
+    }
   }
 `;

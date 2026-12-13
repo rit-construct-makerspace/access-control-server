@@ -35,6 +35,7 @@ export const EquipmentTypeDefs = gql`
     notes: String
     numAvailable: Int
     numInUse: Int
+    isLoanerTool: Boolean
     byReservationOnly: Boolean
     needsWelcome: Boolean
     requiresTrainerApproval: Boolean
