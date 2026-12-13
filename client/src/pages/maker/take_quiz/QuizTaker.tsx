@@ -47,9 +47,11 @@ const StyledImageEmbed = styled.img`
 
 const StyledIFrame = styled.iframe`
   border-radius: 4px;
-  align-self: stretch;
+  align-self: center;
   border: none;
-  height: 450px;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  max-width: 800px;
   ${elevationTwoShadow}
 `;
 

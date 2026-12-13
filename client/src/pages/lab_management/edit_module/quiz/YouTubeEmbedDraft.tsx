@@ -8,7 +8,9 @@ import { YOUTUBE_IFRAME_PROPS, YouTubeCheck, checkYouTubeVideo, extractYouTubeId
 const StyledIFrame = styled.iframe`
   border-radius: 4px;
   border: none;
-  height: 300px;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  max-width: 640px;
 `;
 
 interface YouTubeEmbedProps {
