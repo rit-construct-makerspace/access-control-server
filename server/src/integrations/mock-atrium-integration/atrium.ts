@@ -10,9 +10,8 @@ export async function pingAtrium(): Promise<boolean | Error> {
     return true;
 }
 
-export async function getRitEmailByUID(origin: CurrencySource, universityId: string): Promise<Error> {
-    return { type: "UserNotFound", user: "uid:" + universityId };
-
+export async function getRitEmailByUID(origin: CurrencySource, universityId: string): Promise<string | undefined> {
+    return undefined;
 }
 
 export async function generateAtriumToken(uid: string): Promise<string | Error> {

@@ -1,4 +1,4 @@
-import * as Atrium from "../atrium-integration/atrium.js"
+import * as Atrium from "../atrium.js"
 import * as CurrencyAccountRepo from "../../database/repositories/Currency/CurrencyAccountsRepository.js"
 import { CurrencySource, MakeMoneyError } from "./types.js";
 import { TransactionRow } from "../../database/knex/tables.js";

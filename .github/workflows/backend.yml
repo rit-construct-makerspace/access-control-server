@@ -44,10 +44,19 @@ jobs:
     steps:
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v3
-        with:
-          ssh-key: ${{secrets.ATRIUM_INTEGRATION_ACCESS_SSH_KEY}}
-          submodules: recursive
-          
+
+      # The Atrium integration submodule is private and optional; only fetch it when the key is configured
+      - name: Fetch Atrium integration submodule (optional)
+        env:
+          ATRIUM_KEY: ${{ secrets.ATRIUM_INTEGRATION_ACCESS_SSH_KEY }}
+        if: ${{ env.ATRIUM_KEY != '' }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$ATRIUM_KEY" > ~/.ssh/id_atrium
+          chmod 600 ~/.ssh/id_atrium
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/id_atrium -o StrictHostKeyChecking=accept-new" \
+            git submodule update --init server/src/integrations/atrium-integration
+
       - uses: actions/setup-node@v3
         with:
           node-version: "20"
