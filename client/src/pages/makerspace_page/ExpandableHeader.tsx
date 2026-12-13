@@ -1,6 +1,5 @@
 import { Accordion, AccordionDetails, AccordionSummary, Button, Card, CardContent, IconButton, Link, Typography } from "@mui/material";
-import { ModuleStatus, isIncompleteStatus } from "../../common/TrainingModuleUtils";
-import ModuleStatusRow from "../../common/ModuleStatusRow";
+import { ModuleStatus } from "../../common/TrainingModuleUtils";
 import { Box, Stack } from "@mui/system";
 import { isManagerFor } from "../../common/PrivilegeUtils";
 import EditIcon from "@mui/icons-material/Edit";
@@ -48,24 +47,6 @@ function AboutCard({ location, description, docsLink }: FullMakerspace, isMobile
 export interface ExpandableHeaderProps {
   makerspace: FullMakerspace;
   makerspaceTrainings: ModuleStatus[];
-  staffTrainings?: ModuleStatus[];
-}
-
-function StaffTrainingsCard(staffTrainings: ModuleStatus[]) {
-  return (
-    <Card sx={{ width: "100%", height: "auto" }}>
-      <CardContent>
-        <Typography variant="h6" textAlign={"center"}>
-          Staff Trainings
-        </Typography>
-        <Stack>
-          {staffTrainings.map((ms) => (
-            <ModuleStatusRow key={ms.moduleID} ms={ms} />
-          ))}
-        </Stack>
-      </CardContent>
-    </Card>
-  );
 }
 
 function TitleRow(
@@ -141,15 +122,13 @@ function TitleRow(
   );
 }
 
-export default function ExpandableHeader({ makerspace, makerspaceTrainings, staffTrainings = [] }: ExpandableHeaderProps) {
+export default function ExpandableHeader({ makerspace, makerspaceTrainings }: ExpandableHeaderProps) {
   const user = useCurrentUser();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
 
   const [searchParams, setSearchParams] = useSearchParams()
-  const hasIncompleteStaffTrainings = staffTrainings.some(isIncompleteStatus);
-  const openParam = searchParams.get("o");
-  const startOpen = openParam == null ? hasIncompleteStaffTrainings : openParam == "1";
+  const startOpen = searchParams.get("o") == "1"
   const [expanded, setExpanded] = useState<boolean>(user.visitor || startOpen);
 
   return (
@@ -172,9 +151,6 @@ export default function ExpandableHeader({ makerspace, makerspaceTrainings, staf
             {AboutCard(makerspace, isMobile)}
             {HoursCard(makerspace.hours, isMobile)}
           </Stack>
-        )}
-        {staffTrainings.length > 0 && (
-          <Box marginTop={2}>{StaffTrainingsCard(staffTrainings)}</Box>
         )}
       </AccordionDetails>
     </Accordion>

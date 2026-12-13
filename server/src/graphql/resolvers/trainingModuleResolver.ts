@@ -193,9 +193,10 @@ const TrainingModuleResolvers = {
       _args: any,
       { ifAuthenticated }: ApolloContext
     ) => {
-      return ifAuthenticated(async (user: any) => {
-        const isStaffUser = user.admin || user.staff?.length > 0 || user.manager?.length > 0;
-        const modules = (await ModuleRepo.getModules()).filter((m) => isStaffUser || !m.staffOnly);(module.quiz);
+      return ifAuthenticated(async (_user: any) => {
+        const modules = await ModuleRepo.getModules();
+
+        for (const module of modules) removeAnswersFromQuiz(module.quiz);
 
         return modules;
       })
@@ -223,10 +224,8 @@ const TrainingModuleResolvers = {
       args: { id: number },
       { ifAuthenticated }: ApolloContext
     ) => {
-      return ifAuthenticated(async (user: any) => {
+      return ifAuthenticated(async (_user: any) => {
         const module = await ModuleRepo.getModuleByIDWhereArchived(args.id, false);
-        const isStaffUser = user.admin || user.staff?.length > 0 || user.manager?.length > 0;
-        if (module.staffOnly && !isStaffUser) throw new GraphQLError("Insufficent Privilege | Staff-only training");
         removeAnswersFromQuiz(module.quiz);
         return module;
       })
@@ -341,7 +340,7 @@ const TrainingModuleResolvers = {
      */
     createModule: async (
       _parent: any,
-      args: { name: string; quiz: object; makerspaceID: number, expires: boolean, staffOnly?: boolean },
+      args: { name: string; quiz: object; makerspaceID: number, expires: boolean  },
       { isStaff }: ApolloContext
     ) =>
       isStaff(async (user: any) => {
@@ -350,8 +349,7 @@ const TrainingModuleResolvers = {
           args.quiz,
           args.makerspaceID,
           true, // default to archived to avoid pollution
-          args.expires,
-          args.staffOnly ?? false
+          args.expires
         );
 
         await createUnassocaitedAuditLog(
@@ -375,7 +373,7 @@ const TrainingModuleResolvers = {
      */
     updateModule: async (
       _parent: any,
-      args: { id: string; name: string; quiz: object; reservationPrompt?: object;       makerspaceID: number, expires: boolean, staffOnly?: boolean },
+      args: { id: string; name: string; quiz: object; reservationPrompt?: object; makerspaceID: number, expires: boolean },
       { isStaff }: ApolloContext
     ) =>
       isStaff(async (user: any) => {
@@ -385,8 +383,7 @@ const TrainingModuleResolvers = {
           args.quiz,
           args.reservationPrompt ?? { "promptText": "Make reservation", "enabled": false },
           args.makerspaceID,
-                args.expires,
-                args.staffOnly ?? false
+          args.expires
         );
 
         await createUnassocaitedAuditLog(

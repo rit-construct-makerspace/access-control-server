@@ -37,7 +37,6 @@ export interface FullMakerspace {
   rooms: Room[]
   imageUrl: string;
   trainingModules: TrainingModule[];
-  staffTrainingModules: TrainingModule[];
 }
 
 export interface MakerspaceWithItems {
@@ -234,14 +233,6 @@ export const GET_MAKERSPACE_BY_ID = gql`
         id
         name
         expires
-      }
-      staffTrainingModules {
-        id
-        name
-        archived
-        makerspaceID
-        expires
-        staffOnly
       }
     }
   }

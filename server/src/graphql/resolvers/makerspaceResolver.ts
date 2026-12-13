@@ -1,5 +1,5 @@
 import { ApolloContext } from "../../context.js";
-import { addTrainingToMakerspace, reorderMakerspaces, archiveMakerspace, createMakerspace, deleteMakerspace, getMakerspaceByID, getMakerspaces, getTrainingsByMakerspace, getStaffTrainingsByMakerspace, getValidStaff, removeTrainingFromMakerspace, updateMakerspace } from "../../database/repositories/Makerspaces/MakerspaceRespository.js";
+import { addTrainingToMakerspace, reorderMakerspaces, archiveMakerspace, createMakerspace, deleteMakerspace, getMakerspaceByID, getMakerspaces, getTrainingsByMakerspace, getValidStaff, removeTrainingFromMakerspace, updateMakerspace } from "../../database/repositories/Makerspaces/MakerspaceRespository.js";
 import { MakerspaceRow } from "../../database/knex/tables.js";
 import { getRoomsByMakerspace } from "../../database/repositories/Rooms/RoomRepository.js";
 import { MakerspaceInput } from "../schemas/makerspacesSchema.js";
@@ -35,20 +35,6 @@ const MakerspacesResolver = {
     ) => {
       return getTrainingsByMakerspace(parent.id);
     },
-    staffTrainingModules: async (
-      parent: MakerspaceRow,
-      _args: any,
-      { isStaffFor }: ApolloContext
-    ) => {
-      try {
-        return await isStaffFor(parent.id, async (_user) => (
-          await getStaffTrainingsByMakerspace(parent.id)
-        ));
-      } catch {
-        return [];
-      }
-    },
-
     items: async (
       parent: MakerspaceRow,
       args: { storefrontVisible?: boolean },

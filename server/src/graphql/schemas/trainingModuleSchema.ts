@@ -38,7 +38,6 @@ export const TrainingModuleTypeDefs = gql`
     isLocked: Boolean
     makerspaceID: ID
     expires: Boolean
-    staffOnly: Boolean
   }
 
   type AccessProgress {
@@ -65,8 +64,8 @@ export const TrainingModuleTypeDefs = gql`
   }
 
   extend type Mutation {
-    createModule(name: String!, quiz: JSON!,     makerspaceID: ID, expires: Boolean, staffOnly: Boolean): TrainingModule
-        updateModule(id: ID!, name: String!, quiz: JSON!, reservationPrompt: JSON, makerspaceID: ID, expires: Boolean, staffOnly: Boolean): TrainingModule
+    createModule(name: String!, quiz: JSON!, makerspaceID: ID, expires: Boolean): TrainingModule
+    updateModule(id: ID!, name: String!, quiz: JSON!, reservationPrompt: JSON, makerspaceID: ID, expires: Boolean): TrainingModule
     archiveModule(id: ID!): TrainingModule
     publishModule(id: ID!): TrainingModule
     deleteModule(id: ID!): TrainingModule

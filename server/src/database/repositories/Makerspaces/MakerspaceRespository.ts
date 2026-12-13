@@ -89,21 +89,7 @@ export async function getTrainingsByMakerspace(makerspaceID: number):
       'ModulesForMakerspaces.moduleID')
     .select('TrainingModule.*')
     .where('ModulesForMakerspaces.makerspaceID', makerspaceID)
-    .andWhere('TrainingModule.staffOnly', false)
     .orderBy('TrainingModule.name', 'asc');
-}
-
-/** Staff-only trainings assigned to a makerspace (excluded from getTrainingsByMakerspace) */
-export async function getStaffTrainingsByMakerspace(makerspaceID: number):
- Promise<TrainingModuleRow[]> {
- return await knex('ModulesForMakerspaces')
-   .join(
-     'TrainingModule', 'TrainingModule.id',
-     'ModulesForMakerspaces.moduleID')
-   .select('TrainingModule.*')
-   .where('ModulesForMakerspaces.makerspaceID', makerspaceID)
-   .andWhere('TrainingModule.staffOnly', true)
-   .orderBy('TrainingModule.name', 'asc');
 }
 
 export async function addTrainingToMakerspace(
