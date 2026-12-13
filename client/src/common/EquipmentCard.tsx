@@ -125,7 +125,7 @@ const EquipmentCard = memo(function EquipmentCard(props: EquipmentCardProps) {
                     >
                       <Stack height={props.isMobile ? undefined : "100%"} justifyContent="center" alignItems="center" direction={props.isMobile ? "row" : "column"} spacing={props.isMobile ? 1 : undefined}>
                         <Typography variant="subtitle1" align="center" fontWeight="bold">
-                          Machines Available{props.isMobile ? ":" : ""}
+                          {props.equipment.isLoanerTool ? "Tools" : "Machines"} Available{props.isMobile ? ":" : ""}
                         </Typography>
                         <Typography variant="subtitle1" align="center">
                           {`${props.equipment.numAvailable} / ${props.equipment.numAvailable + props.equipment.numInUse}`}

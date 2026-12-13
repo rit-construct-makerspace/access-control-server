@@ -99,6 +99,7 @@ export const GET_FULL_MAKERSPACES = gql`
           }
           numAvailable
           numInUse
+          isLoanerTool
           byReservationOnly
           needsWelcome
           requiresInPerson
@@ -215,6 +216,7 @@ export const GET_MAKERSPACE_BY_ID = gql`
           }
           numAvailable
           numInUse
+          isLoanerTool
           byReservationOnly
           needsWelcome
           requiresInPerson

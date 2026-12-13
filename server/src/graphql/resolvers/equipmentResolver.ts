@@ -47,6 +47,11 @@ const EquipmentResolvers = {
       return await EquipmentRepo.getModulesByEquipment(parent.id);
     },
 
+    //True if any loaner ToolItemTypes are associated with this Equipment
+    isLoanerTool: async (parent: EquipmentRow) => {
+      return (await getToolItemTypesByEquipment(parent.id)).length > 0;
+    },
+
     //Set numAvailable to number of ACS Readers that are Idle and responding
     numAvailable: async (parent: EquipmentRow) => {
       const instances = await EquipmentInstanceRepo.getInstancesByEquipment(parent.id);
