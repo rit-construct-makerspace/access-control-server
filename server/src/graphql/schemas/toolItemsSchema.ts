@@ -14,6 +14,7 @@ export interface ToolItemTypeInput {
   checkinNote: string;
   allowCheckout: boolean;
   imageUrl: string;
+  equipmentID?: number | null;
 }
 
 export interface ToolItemInstanceInput {
@@ -38,6 +39,8 @@ export const ToolItemTypeDefs = gql`
     allowCheckout: Boolean!
     instances: [ToolItemInstance]
     imageUrl: String
+    equipmentID: ID
+    equipment: Equipment
   }
 
   type ToolItemInstance {
@@ -62,6 +65,7 @@ export const ToolItemTypeDefs = gql`
     checkinNote: String
     allowCheckout: Boolean!
     imageUrl: String
+    equipmentID: ID
   }
 
   input ToolItemInstanceInput {

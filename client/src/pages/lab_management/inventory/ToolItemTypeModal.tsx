@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@apollo/client/react";
-import { UPDATE_TOOL_ITEM_TYPE, GET_TOOL_ITEM_TYPES_WITH_INSTANCES, GET_TOOL_ITEM_TYPES, CREATE_TOOL_ITEM_TYPE } from "../../../queries/toolItemQueries";
+import { UPDATE_TOOL_ITEM_TYPE, GET_TOOL_ITEM_TYPES_WITH_INSTANCES, GET_TOOL_ITEM_TYPES, CREATE_TOOL_ITEM_TYPE, GET_ROOM_EQUIPMENT_FOR_TOOLS } from "../../../queries/toolItemQueries";
 import { ToolItemType, ToolItemTypeInput } from "../../../types/ToolItem";
 import { useCallback, useEffect, useState } from "react";
 import PrettyModal from "../../../common/PrettyModal";
@@ -18,6 +18,7 @@ export function ToolItemTypeModal({ type }: { type?: ToolItemType }) {
   const navigate = useNavigate();
 
   const getRooms = useQuery(GET_ROOMS);
+  const getRoomEquipment = useQuery(GET_ROOM_EQUIPMENT_FOR_TOOLS);
 
   const [editType] = useMutation(UPDATE_TOOL_ITEM_TYPE, { refetchQueries: [{ query: GET_TOOL_ITEM_TYPES_WITH_INSTANCES }, { query: GET_TOOL_ITEM_TYPES }] });
   const [createType] = useMutation(CREATE_TOOL_ITEM_TYPE, { refetchQueries: [{ query: GET_TOOL_ITEM_TYPES_WITH_INSTANCES }, { query: GET_TOOL_ITEM_TYPES }] });
@@ -37,7 +38,8 @@ export function ToolItemTypeModal({ type }: { type?: ToolItemType }) {
     checkoutNote: undefined,
     checkinNote: undefined,
     allowCheckout: true,
-    imageUrl: undefined
+    imageUrl: undefined,
+    equipmentID: undefined
   }
 
 
@@ -63,7 +65,8 @@ export function ToolItemTypeModal({ type }: { type?: ToolItemType }) {
           checkoutNote: newType.checkoutNote,
           checkinNote: newType.checkinNote,
           allowCheckout: newType.allowCheckout,
-          imageUrl: newType.imageUrl
+          imageUrl: newType.imageUrl,
+          equipmentID: newType.equipmentID ?? null
         }
       }
     });
@@ -115,6 +118,19 @@ export function ToolItemTypeModal({ type }: { type?: ToolItemType }) {
             />
           </Tooltip>
         </Stack>
+        <Divider>Equipment Card</Divider>
+        <FormControl>
+          <InputLabel id="equipment-card">Associate with Equipment Card</InputLabel>
+          <Tooltip title={"Shows this tool's availability on the equipment card, and requires the card's trainings to borrow it. Only equipment in the selected room is listed."} placement="top">
+            <Select labelId="equipment-card" label="Associate with Equipment Card" value={newType.equipmentID ?? ""}
+              onChange={(e) => setNewType({ ...newType, equipmentID: e.target.value === "" ? null : Number(e.target.value) })}>
+              <MenuItem value="">None</MenuItem>
+              {(getRoomEquipment.data?.rooms.find((r: { id: string }) => Number(r.id) === Number(newType.defaultLocationRoomID))?.equipment ?? []).map((eq: { id: string, name: string }) => (
+                <MenuItem key={eq.id} value={Number(eq.id)}>{eq.name}</MenuItem>
+              ))}
+            </Select>
+          </Tooltip>
+        </FormControl>
         <Divider>Usage Info</Divider>
         <FormControlLabel
           control={<Switch value={newType.allowCheckout} onChange={() => setNewType({ allowCheckout: !newType.allowCheckout, ...newType })} />}

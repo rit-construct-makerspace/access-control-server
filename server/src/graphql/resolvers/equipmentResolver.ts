@@ -14,8 +14,25 @@ import { AccessControllerState, EquipmentRow } from "../../database/knex/tables.
 import { EquipmentInput } from "../schemas/equipmentSchema.js";
 import * as ACRepo from "../../database/repositories/Devices/AccessControllerRepository.js";
 import { GraphQLError } from "graphql";
+import { getToolItemTypesByEquipment } from "../../database/repositories/Store/ToolItemTypesRepository.js";
+import { getToolItemInstancesByType } from "../../database/repositories/Store/ToolItemInstancesRepository.js";
 import { validateReservationBlocks } from "../../reservations/reservationForm.js";
 
+
+/**
+ * Count loaner tool instances tied to an Equipment card via its ToolItemTypes
+ * @param equipmentID Equipment card ID
+ * @param available true to count AVAILABLE instances, false to count checked-out (OUT) instances
+ */
+async function countLoanerInstances(equipmentID: number, available: boolean): Promise<number> {
+  const types = await getToolItemTypesByEquipment(equipmentID);
+  let count = 0;
+  for (const type of types) {
+    const instances = await getToolItemInstancesByType(type.id);
+    count += instances.filter((i) => i.status === (available ? "AVAILABLE" : "OUT")).length;
+  }
+  return count;
+}
 
 const EquipmentResolvers = {
 
@@ -40,6 +57,7 @@ const EquipmentResolvers = {
         if (controller === undefined) { continue; }
         if (controller.state === AccessControllerState.IDLE) { avail++; }
       }
+      avail += await countLoanerInstances(parent.id, true);
       return avail;
     },
 
@@ -53,6 +71,7 @@ const EquipmentResolvers = {
         if (controller === undefined) { continue; }
         if (controller.state !== AccessControllerState.IDLE) { inUse++; }
       }
+      inUse += await countLoanerInstances(parent.id, false);
       return inUse;
     },
   },

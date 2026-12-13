@@ -40,12 +40,12 @@ export function ToolItemInstanceCard({ item, handleLoanClick, handleReturnClick 
   const CARD_COLOR = ((
     item.status === ToolItemStatus.OUT ||
     item.status === ToolItemStatus.INTERNAL_USE
-  ) ? ((localStorage.getItem("themeMode") === "dark") ? "#382a29" : "#f1d1ce")
+  ) ? ((theme.palette.mode === "dark") ? "#382a29" : "#f1d1ce")
     : (
       item.status === ToolItemStatus.MISSING ||
       item.condition === ToolItemCondition.DAMAGED ||
       item.condition === ToolItemCondition.MISSING_PARTS
-    ) ? ((localStorage.getItem("themeMode") === "dark") ? "#382a29" : "#f1d1ce")
+    ) ? ((theme.palette.mode === "dark") ? "#382a29" : "#f1d1ce")
       : null);
 
   const STATUS_COLOR = ((

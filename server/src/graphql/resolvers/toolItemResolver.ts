@@ -12,10 +12,17 @@ import { ToolItemInstanceInput, ToolItemTypeInput } from "../schemas/toolItemsSc
 import { getRoomByID } from "../../database/repositories/Rooms/RoomRepository.js";
 import { createUnassocaitedAuditLog } from "../../database/repositories/AuditLogs/AuditLogRepository.js";
 import { GraphQLError } from "graphql";
+import { getEquipmentByID, hasTrainingModules } from "../../database/repositories/Equipment/EquipmentRepository.js";
 import { notifyToolItemMarked } from "../../integrations/slack/slack.js";
 
 const ToolItemResolver = {
   ToolItemType: {
+    //Map equipment field to the associated Equipment card
+    equipment: async (parent: ToolItemTypesRow) => {
+      if (!parent.equipmentID) return null;
+      return getEquipmentByID(parent.equipmentID);
+    },
+
     //Map instances field to array of assocaited ToolItemInstances
     instances: async (
       parent: ToolItemTypesRow,
@@ -202,7 +209,7 @@ const ToolItemResolver = {
         await createUnassocaitedAuditLog(`{user} created tool item type '${args.toolItemType.name}'`, 'admin', { id: user.id, label: getUsersFullName(user) });
         return await createToolItemType(args.toolItemType.name, args.toolItemType.defaultLocationRoomID,
           args.toolItemType.defaultLocationDescription, args.toolItemType.description, args.toolItemType.checkoutNote,
-          args.toolItemType.checkinNote, args.toolItemType.allowCheckout);
+          args.toolItemType.checkinNote, args.toolItemType.allowCheckout, args.toolItemType.equipmentID ? Number(args.toolItemType.equipmentID) : null);
       }
       ),
 
@@ -231,7 +238,8 @@ const ToolItemResolver = {
           args.toolItemType.checkoutNote,
           args.toolItemType.checkinNote,
           args.toolItemType.allowCheckout,
-          args.toolItemType.imageUrl
+          args.toolItemType.imageUrl,
+          args.toolItemType.equipmentID ? Number(args.toolItemType.equipmentID) : null
         );
       }
       ),
@@ -308,6 +316,10 @@ const ToolItemResolver = {
         if (!reciever) throw new GraphQLError("Recieving User does not exist");
         const orig = await getToolItemInstanceByID(args.instanceID);
         if (!orig) throw new GraphQLError("Type does not exist");
+        const origType = await getToolItemTypeByID(orig.typeID);
+        if (origType?.equipmentID && !(await hasTrainingModules(args.userID, origType.equipmentID))) {
+          throw new GraphQLError("Borrower has not completed the trainings required for this tool");
+        }
         await createUnassocaitedAuditLog(`{user} loaned tool item '${orig.uniqueIdentifier}' to {user}`, 'admin', { id: user.id, label: getUsersFullName(user) }, { id: reciever.id, label: getUsersFullName(reciever) });
         return borrowItem(args.userID, args.instanceID);
       }
