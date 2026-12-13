@@ -58,7 +58,7 @@ const FIELD_GROUPS: { title: string, fields: FieldDefinition[] }[] = [
         {
           title: "Analytics",
           fields: [
-            { key: "analyticsId", label: "Google Analytics ID", helperText: "Measurement ID such as G-XXXXXXXXXX. Leave blank to disable analytics. Takes effect on the next page load." }
+            { key: "analyticsId", label: "Google Analytics ID", helperText: "Measurement ID such as G-XXXXXXXXXX. Leave blank to disable analytics. Takes effect on the next page load. Warning: enabling Google Analytics sets non-essential cookies and may make the site non-compliant with GDPR (and similar privacy laws) for visitors in those regions." }
     ]
   }
 ];
