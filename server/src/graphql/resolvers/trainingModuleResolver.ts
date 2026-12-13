@@ -95,6 +95,8 @@ interface ChoiceSummary {
   /** Ungraded questions only record what was chosen */
   ungraded?: boolean;
   selected?: string[];
+  /** Selected values are image URLs rather than text */
+  picture?: boolean;
 }
 
 /**
@@ -505,6 +507,12 @@ const TrainingModuleResolvers = {
           //Get Questions from quiz
           const questions = module.quiz.filter((i: any) => isQuestion(i));
 
+          const isPicture = (question: any): boolean => String(question.type).startsWith("PICTURE_");
+          const selectedTexts = (question: any): string[] => {
+            const chosenIDs = args.answerSheet.find((item) => item.itemID === question.id)?.optionIDs ?? [];
+            return question.options.filter((o: any) => chosenIDs.includes(o.id)).map((o: any) => o.text);
+          };
+
           for (const question of questions) {
             //Stop if question has no options (invalid format)
             if (!question.options)
@@ -521,6 +529,7 @@ const TrainingModuleResolvers = {
                 correct: true,
                 comment: "",
                 ungraded: true,
+                picture: isPicture(question),
                 selected: question.options.filter((o: any) => chosenIDs.includes(o.id)).map((o: any) => o.text),
               });
               continue;
@@ -540,10 +549,10 @@ const TrainingModuleResolvers = {
             //Increment incorrect otherwise
             if (submittedOptionIDsCorrect(correctOptionIDs, submittedOptionIDs)) {
               correct++;
-              choiceSummary.push({ questionNum: question.id, questionText: question.text, correct: true, comment: question.affirmation });
+              choiceSummary.push({ questionNum: question.id, questionText: question.text, correct: true, comment: question.affirmation, selected: selectedTexts(question), picture: isPicture(question) });
             } else {
               incorrect++;
-              choiceSummary.push({ questionNum: question.id, questionText: question.text, correct: false, comment: question.hint });
+              choiceSummary.push({ questionNum: question.id, questionText: question.text, correct: false, comment: question.hint, selected: selectedTexts(question), picture: isPicture(question) });
             }
 
           }
