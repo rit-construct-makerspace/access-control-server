@@ -22,14 +22,14 @@ import { validateReservationBlocks } from "../../reservations/reservationForm.js
 /**
  * Count loaner tool instances tied to an Equipment card via its ToolItemTypes
  * @param equipmentID Equipment card ID
- * @param available true to count AVAILABLE instances, false to count checked-out (OUT) instances
+ * @param available true to count AVAILABLE instances, false to count every other status (OUT, MISSING, DO NOT USE, etc.)
  */
 async function countLoanerInstances(equipmentID: number, available: boolean): Promise<number> {
   const types = await getToolItemTypesByEquipment(equipmentID);
   let count = 0;
   for (const type of types) {
     const instances = await getToolItemInstancesByType(type.id);
-    count += instances.filter((i) => i.status === (available ? "AVAILABLE" : "OUT")).length;
+    count += instances.filter((i) => (i.status === "AVAILABLE") === available).length;
   }
   return count;
 }
