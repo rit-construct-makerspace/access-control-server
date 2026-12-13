@@ -49,7 +49,7 @@ export default function OptionDraft({
           <FileUploadButton
             color="info"
             variant="contained"
-            text={option.text ? "Replace Image" : "Upload Image"}
+            text={option.text ? "Replace Image" : "Upload Image"} cropAspect={4 / 3} displayWidth={160}
             onUpload={(name: string) =>
               onTextChange({ target: { value: uploadedFileLink(name) } } as React.ChangeEvent<HTMLInputElement>)
             }

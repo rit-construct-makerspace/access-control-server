@@ -70,7 +70,7 @@ export default function ManageMakerspaceInformation(props: MakerspaceInforamtion
         <TextField label="Name" value={makerspaceName} onChange={(e) => (setMakerspaceName(e.target.value))} sx={{ width: isMobile ? "100%" : "50%" }} />
         <FileUploadButton
           variant="contained"
-          text="Upload Image"
+          text="Upload Image" cropAspect={16 / 9} displayWidth={500}
           color="info"
           onUpload={(fileName: string) => setImgUrl(fileName)}
           width={isMobile ? "100%" : undefined}
