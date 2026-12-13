@@ -193,8 +193,10 @@ const TrainingModuleResolvers = {
       _args: any,
       { ifAuthenticated }: ApolloContext
     ) => {
-      return ifAuthenticated(async (_user: any) => {
-        const modules = await ModuleRepo.getModules();
+      return ifAuthenticated(async (user: any) => {
+        const isStaffUser = user.admin || user.staff?.length > 0 || user.manager?.length > 0;
+        const staffIDs = isStaffUser ? [] : await ModuleRepo.getStaffTrainingModuleIDs();
+        const modules = (await ModuleRepo.getModules()).filter((m) => !staffIDs.includes(Number(m.id)));
 
         for (const module of modules) removeAnswersFromQuiz(module.quiz);
 
@@ -224,8 +226,12 @@ const TrainingModuleResolvers = {
       args: { id: number },
       { ifAuthenticated }: ApolloContext
     ) => {
-      return ifAuthenticated(async (_user: any) => {
+      return ifAuthenticated(async (user: any) => {
         const module = await ModuleRepo.getModuleByIDWhereArchived(args.id, false);
+        const isStaffUser = user.admin || user.staff?.length > 0 || user.manager?.length > 0;
+        if (!isStaffUser && (await ModuleRepo.getStaffTrainingModuleIDs()).includes(Number(module.id))) {
+          throw new GraphQLError("Insufficent Privilege | Staff-only training");
+        }
         removeAnswersFromQuiz(module.quiz);
         return module;
       })

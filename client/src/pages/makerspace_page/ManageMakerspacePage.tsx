@@ -121,6 +121,7 @@ export default function ManageMakerspacePage() {
               <Stack spacing={2} divider={<Divider orientation="horizontal" flexItem />} width={isMobile ? "100%" : "48%"}>
                 <ManageWelcomReadersCard makerspaceId={Number(makerspaceID)} />
                 <ManageMakerspaceTrainings makerspaceID={Number(makerspaceID)} trainings={space.trainingModules} />
+                <ManageMakerspaceTrainings staff makerspaceID={Number(makerspaceID)} trainings={space.staffTrainingModules ?? []} />
               </Stack>
             </Stack>
           </Stack>

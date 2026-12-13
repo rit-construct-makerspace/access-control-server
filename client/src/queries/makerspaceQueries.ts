@@ -37,6 +37,7 @@ export interface FullMakerspace {
   rooms: Room[]
   imageUrl: string;
   trainingModules: TrainingModule[];
+  staffTrainingModules: TrainingModule[];
 }
 
 export interface MakerspaceWithItems {
@@ -234,6 +235,13 @@ export const GET_MAKERSPACE_BY_ID = gql`
         name
         expires
       }
+      staffTrainingModules {
+        id
+        name
+        archived
+        makerspaceID
+        expires
+      }
     }
   }
 `;
@@ -286,6 +294,22 @@ export const ADD_TRAINING_TO_MAKERSPACE = gql`
 export const REMOVE_TRAINING_FROM_MAKERSPACE = gql`
   mutation RemoveTrainingFromMakerspace($makerspaceID: ID!, $moduleID: ID!) {
     removeTrainingFromMakerspace(makerspaceID: $makerspaceID, moduleID: $moduleID) {
+      id
+    }
+  }
+`;
+
+export const ADD_STAFF_TRAINING_TO_MAKERSPACE = gql`
+  mutation AddStaffTrainingToMakerspace($makerspaceID: ID!, $moduleID: ID!) {
+    addStaffTrainingToMakerspace(makerspaceID: $makerspaceID, moduleID: $moduleID) {
+      id
+    }
+  }
+`;
+
+export const REMOVE_STAFF_TRAINING_FROM_MAKERSPACE = gql`
+  mutation RemoveStaffTrainingFromMakerspace($makerspaceID: ID!, $moduleID: ID!) {
+    removeStaffTrainingFromMakerspace(makerspaceID: $makerspaceID, moduleID: $moduleID) {
       id
     }
   }

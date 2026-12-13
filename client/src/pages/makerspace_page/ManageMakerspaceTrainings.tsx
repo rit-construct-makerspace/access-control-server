@@ -5,19 +5,22 @@ import AddIcon from '@mui/icons-material/Add';
 import { useMutation, useQuery } from "@apollo/client/react";
 import GET_TRAINING_MODULES from "../../queries/trainingQueries";
 import RequestWrapper2 from "../../common/RequestWrapper2";
-import { ADD_TRAINING_TO_MAKERSPACE, GET_MAKERSPACE_BY_ID, REMOVE_TRAINING_FROM_MAKERSPACE } from "../../queries/makerspaceQueries";
+import { ADD_STAFF_TRAINING_TO_MAKERSPACE, ADD_TRAINING_TO_MAKERSPACE, GET_MAKERSPACE_BY_ID, REMOVE_STAFF_TRAINING_FROM_MAKERSPACE, REMOVE_TRAINING_FROM_MAKERSPACE } from "../../queries/makerspaceQueries";
 import { useState } from "react";
 
 interface ManageMakerspaceTrainingsProps {
   makerspaceID: number;
   trainings: TrainingModule[];
+  /** Manage the makerspace's staff-only trainings rather than its regular trainings */
+  staff?: boolean;
 }
 
 export default function ManageMakerspaceTrainings(props: ManageMakerspaceTrainingsProps) {
   const getModuleResults = useQuery(GET_TRAINING_MODULES);
 
-  const [addTraining] = useMutation(ADD_TRAINING_TO_MAKERSPACE, { refetchQueries: [{ query: GET_MAKERSPACE_BY_ID, variables: { id: props.makerspaceID } }] });
-  const [removeTraining] = useMutation(REMOVE_TRAINING_FROM_MAKERSPACE, { refetchQueries: [{ query: GET_MAKERSPACE_BY_ID, variables: { id: props.makerspaceID } }] });
+  const refetch = { refetchQueries: [{ query: GET_MAKERSPACE_BY_ID, variables: { id: props.makerspaceID } }] };
+  const [addTraining] = useMutation(props.staff ? ADD_STAFF_TRAINING_TO_MAKERSPACE : ADD_TRAINING_TO_MAKERSPACE, refetch);
+  const [removeTraining] = useMutation(props.staff ? REMOVE_STAFF_TRAINING_FROM_MAKERSPACE : REMOVE_TRAINING_FROM_MAKERSPACE, refetch);
 
   const [newTraining, setNewTraining] = useState(0);
 
@@ -32,7 +35,7 @@ export default function ManageMakerspaceTrainings(props: ManageMakerspaceTrainin
 
   return (
     <Stack spacing={2}>
-      <Typography variant="h5" fontWeight={"bold"}>Assigned Trainings</Typography>
+      <Typography variant="h5" fontWeight={"bold"}>{props.staff ? "Assigned Staff Trainings" : "Assigned Trainings"}</Typography>
       {
         props.trainings.map((training: TrainingModule) => (
           <Card>

@@ -107,6 +107,33 @@ export async function removeTrainingFromMakerspace(
   return await getTrainingsByMakerspace(makerspaceID);
 }
 
+/** Trainings only staff of the makerspace are required to complete */
+export async function getStaffTrainingsByMakerspace(makerspaceID: number):
+  Promise<TrainingModuleRow[]> {
+  return await knex('StaffModulesForMakerspaces')
+    .join(
+      'TrainingModule', 'TrainingModule.id',
+      'StaffModulesForMakerspaces.moduleID')
+    .select('TrainingModule.*')
+    .where('StaffModulesForMakerspaces.makerspaceID', makerspaceID)
+    .orderBy('TrainingModule.name', 'asc');
+}
+
+export async function addStaffTrainingToMakerspace(
+  makerspaceID: number, moduleID: number): Promise<TrainingModuleRow[]> {
+  await knex('StaffModulesForMakerspaces')
+    .insert({ makerspaceID: makerspaceID, moduleID: moduleID });
+  return await getStaffTrainingsByMakerspace(makerspaceID);
+}
+
+export async function removeStaffTrainingFromMakerspace(
+  makerspaceID: number, moduleID: number): Promise<TrainingModuleRow[]> {
+  await knex('StaffModulesForMakerspaces')
+    .where({ makerspaceID: makerspaceID, moduleID: moduleID })
+    .delete();
+  return await getStaffTrainingsByMakerspace(makerspaceID);
+}
+
 export async function hasMakerspaceTrainings(
   makerspaceID: number, userID: number): Promise<boolean> {
   let modules = await getTrainingsByMakerspace(makerspaceID);

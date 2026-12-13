@@ -1,5 +1,5 @@
 import { ApolloContext } from "../../context.js";
-import { addTrainingToMakerspace, reorderMakerspaces, archiveMakerspace, createMakerspace, deleteMakerspace, getMakerspaceByID, getMakerspaces, getTrainingsByMakerspace, getValidStaff, removeTrainingFromMakerspace, updateMakerspace } from "../../database/repositories/Makerspaces/MakerspaceRespository.js";
+import { addTrainingToMakerspace, addStaffTrainingToMakerspace, removeStaffTrainingFromMakerspace, getStaffTrainingsByMakerspace, reorderMakerspaces, archiveMakerspace, createMakerspace, deleteMakerspace, getMakerspaceByID, getMakerspaces, getTrainingsByMakerspace, getValidStaff, removeTrainingFromMakerspace, updateMakerspace } from "../../database/repositories/Makerspaces/MakerspaceRespository.js";
 import { MakerspaceRow } from "../../database/knex/tables.js";
 import { getRoomsByMakerspace } from "../../database/repositories/Rooms/RoomRepository.js";
 import { MakerspaceInput } from "../schemas/makerspacesSchema.js";
@@ -34,6 +34,20 @@ const MakerspacesResolver = {
       _args: any,
     ) => {
       return getTrainingsByMakerspace(parent.id);
+    },
+
+    staffTrainingModules: async (
+      parent: MakerspaceRow,
+      _args: any,
+      { isStaffFor }: ApolloContext
+    ) => {
+      try {
+        return await isStaffFor(parent.id, async (_user) => (
+          await getStaffTrainingsByMakerspace(parent.id)
+        ));
+      } catch {
+        return [];
+      }
     },
     items: async (
       parent: MakerspaceRow,
@@ -173,6 +187,22 @@ const MakerspacesResolver = {
       { isManagerFor }: ApolloContext
     ) => isManagerFor(args.makerspaceID, async () => {
       return await removeTrainingFromMakerspace(args.makerspaceID, args.moduleID);
+    }),
+
+    addStaffTrainingToMakerspace: async (
+      _parent: any,
+      args: { makerspaceID: number, moduleID: number },
+      { isManagerFor }: ApolloContext
+    ) => isManagerFor(args.makerspaceID, async () => {
+      return await addStaffTrainingToMakerspace(args.makerspaceID, args.moduleID);
+    }),
+
+    removeStaffTrainingFromMakerspace: async (
+      _parent: any,
+      args: { makerspaceID: number, moduleID: number },
+      { isManagerFor }: ApolloContext
+    ) => isManagerFor(args.makerspaceID, async () => {
+      return await removeStaffTrainingFromMakerspace(args.makerspaceID, args.moduleID);
     }),
 
     reorderMakerspaces: async (

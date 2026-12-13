@@ -563,6 +563,11 @@ export interface ModulesForMakerspacesRow {
   moduleID: number;
 }
 
+export interface StaffModulesForMakerspacesRow {
+  makerspaceID: number;
+  moduleID: number;
+}
+
 export interface SpecialHoursRow {
   day: Date;
   makerspaceID: number;
@@ -976,6 +981,7 @@ declare module "knex/types/tables.js" {
     PassedModules: PassedModulesRow;
     ModulesForRooms: ModulesForRoomsRow;
     ModulesForMakerspaces: ModulesForMakerspacesRow;
+    StaffModulesForMakerspaces: StaffModulesForMakerspacesRow;
     SpecialHours: SpecialHoursRow;
     DefaultHours: DefaultHoursRow;
     CurrencyAccounts: CurrencyAccountsRow;

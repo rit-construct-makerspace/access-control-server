@@ -51,11 +51,13 @@ export default function MakerspacePage() {
 
       const makerspaceTrainings = fullSpace.trainingModules.map(moduleStatusMapper(user.passedModules, user.trainingHolds));
 
+      const staffTrainings = (fullSpace.staffTrainingModules ?? []).map(moduleStatusMapper(user.passedModules, user.trainingHolds));
+
       return (
         <Stack spacing={"2"} padding={isMobile ? "0 10px 10px" : "0 20px 20px"} divider={<Divider orientation="horizontal" flexItem />}>
           <title>{`${fullSpace.name} | ${makeTheme.title}`}</title>
           <StaffBar />
-          {ExpandableHeader({ makerspace: fullSpace, makerspaceTrainings })}
+          {ExpandableHeader({ makerspace: fullSpace, makerspaceTrainings, staffTrainings })}
           <Stack
             padding={"10px"}
             direction={isMobile ? "column" : "row"}
