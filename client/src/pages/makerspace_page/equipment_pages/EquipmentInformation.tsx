@@ -251,17 +251,15 @@ export default function EquipmentInformation(props: EquipmentInformationProps) {
           byReservation
             ? <Stack spacing={1}>
               <Typography>Reservation Settings</Typography>
-              <ToggleButton
-                value="schedulable"
-                selected={schedulable}
-                onClick={() => setSchedulable(!schedulable)}
+              <ToggleButtonGroup
                 color="primary"
-                sx={{
-                  width: "120px"
-                }}
+                exclusive
+                value={schedulable ? "self" : "staff"}
+                onChange={(_e, value) => { if (value !== null) setSchedulable(value === "self"); }}
               >
-                Schedulable
-              </ToggleButton>
+                <ToggleButton value="self">Self-Scheduled</ToggleButton>
+                <ToggleButton value="staff">Staff-Scheduled</ToggleButton>
+              </ToggleButtonGroup>
               {schedulable && <ReservationFormEditor equipmentID={props.equipment.id} reservationForm={props.equipment.reservationForm} reservationLeadDays={props.equipment.reservationLeadDays} reservationAutoApprove={props.equipment.reservationAutoApprove} />}
             </Stack>
             : null
@@ -306,7 +304,7 @@ export default function EquipmentInformation(props: EquipmentInformationProps) {
           }}
         />
       </Stack>
-      <Stack justifyContent={"center"} alignItems={"center"} width={isMobile ? "100%" : "49%"}>
+      <Stack justifyContent={isMobile ? "center" : "flex-start"} alignItems={"center"} width={isMobile ? "100%" : "49%"}>
         <Box width={"100%"} height={"min-content"} justifyContent={"center"} display={"grid"}>
           <EquipmentCard
             equipment={{
