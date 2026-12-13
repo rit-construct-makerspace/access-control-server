@@ -167,12 +167,10 @@ export default function ExpandableHeader({ makerspace, makerspaceTrainings, staf
       </AccordionSummary>
 
       <AccordionDetails>
-        {makerspaceTrainings.length > 0 && (
-          <Stack direction={isMobile ? "column" : "row"} spacing={isMobile ? 2 : 5} justifyContent="space-around" flexGrow={0}>
-            {AboutCard(makerspace, isMobile)}
-            {HoursCard(makerspace.hours, isMobile)}
-          </Stack>
-        )}
+        <Stack direction={isMobile ? "column" : "row"} spacing={isMobile ? 2 : 5} justifyContent="space-around" flexGrow={0}>
+          {AboutCard(makerspace, isMobile)}
+          {HoursCard(makerspace.hours, isMobile)}
+        </Stack>
         {staffTrainings.length > 0 && (
           <Box marginTop={2}>{StaffTrainingsCard(staffTrainings)}</Box>
         )}
