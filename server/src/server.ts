@@ -29,7 +29,7 @@ import { pingAtrium } from "./integrations/atrium-integration/atrium.js";
 import { detectContentType, FILE_ID_PATTERN, getFile, MAX_UPLOAD_BYTES, storeFile } from "./database/repositories/Files/FileRepository.js";
 import { MAX_PROFILE_PICTURE_BYTES, validateProfilePicture } from "./files/fileTypes.js";
 import { isStaff } from "./privilege.js";
-import { advanceTimeTickets, deletePastSpecialHours, purge_images, scheduledRestartAllCores } from "./periodicActions.js";
+import { advanceTimeTickets, generateChecklistRuns, deletePastSpecialHours, purge_images, scheduledRestartAllCores } from "./periodicActions.js";
 import { getCustomUrl } from "./database/repositories/Links/customUrlRepository.js";
 import { InventoryItemRow } from "./database/knex/tables.js";
 import * as API from "./api/api.js";
@@ -708,6 +708,10 @@ async function startServer() {
     await scheduledRestartAllCores();
   });
 
+
+  // Checklists appear an hour before opening / closing, so check every 5 minutes
+  schedule.scheduleJob("0 */5 * * * *", generateChecklistRuns);
+  generateChecklistRuns();
 
   const server = new ApolloServer({
     schema,

@@ -355,6 +355,54 @@ export interface HomeCardRow {
   date: string | null;
 }
 
+export type ChecklistTrigger = "ON_OPENING" | "ON_CLOSING";
+export type ChecklistRunStatus = "OPEN" | "COMPLETED" | "EXPIRED";
+
+export interface ChecklistTemplateRow {
+  id: number;
+  makerspaceID: number;
+  name: string;
+  trigger: ChecklistTrigger;
+  everyDays: number;
+  startDate: string;
+  active: boolean;
+  createdAt: Date;
+}
+
+export interface ChecklistTemplateTaskRow {
+  id: number;
+  templateID: number;
+  description: string;
+  position: number;
+  archived: boolean;
+}
+
+export interface ChecklistRunRow {
+  id: number;
+  templateID: number | null;
+  makerspaceID: number;
+  name: string;
+  trigger: ChecklistTrigger;
+  scheduledFor: string;
+  availableAt: Date;
+  dueAt: Date | null;
+  status: ChecklistRunStatus;
+  completedAt: Date | null;
+  completedByUserID: number | null;
+  taskCount: number;
+  completedTaskCount: number;
+}
+
+export interface ChecklistRunTaskRow {
+  id: number;
+  runID: number;
+  templateTaskID: number | null;
+  description: string;
+  position: number;
+  completedAt: Date | null;
+  completedByUserID: number | null;
+}
+
 export interface AnnouncementRow {
   id: number;
   title: string;
@@ -944,6 +992,10 @@ declare module "knex/types/tables.js" {
     Themes: ThemeRow;
     SiteBranding: SiteBrandingRow;
     HomeCards: HomeCardRow;
+    ChecklistTemplates: ChecklistTemplateRow;
+    ChecklistTemplateTasks: ChecklistTemplateTaskRow;
+    ChecklistRuns: ChecklistRunRow;
+    ChecklistRunTasks: ChecklistRunTaskRow;
     EmailTemplates: EmailTemplateRow;
     SignupForm: SignupFormRow;
     UploadedFiles: UploadedFileRow;

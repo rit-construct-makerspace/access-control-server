@@ -4,6 +4,7 @@ import { notifyNewMaintenanceTicket } from "./integrations/slack/slack.js";
 import { CoreActions } from "./database/models/api/ACSFormats.js";
 import { ACSOrchestrator } from "./database/models/api/ACSOrchestrator.js";
 import { createUnassocaitedAuditLog } from "./database/repositories/AuditLogs/AuditLogRepository.js";
+import { generateDueChecklistRuns } from "./database/repositories/Checklists/ChecklistRepository.js";
 import { advanceCalendarIntervalTickets, advanceUsageIntervalTickets  } from "./database/repositories/Equipment/MaintenanceTicketRepository.js";
 
 /**
@@ -45,6 +46,18 @@ export async function advanceTimeTickets(): Promise<void> {
 
 	} catch (e) {
 		console.error("Could not advance time-based maintenance tickets: ", e);
+	}
+}
+
+/** Creates opening / closing checklists whose appear-time (1 hour before opening / closing) has arrived */
+export async function generateChecklistRuns(): Promise<void> {
+	try {
+		const created = await generateDueChecklistRuns();
+		if (created.length > 0) {
+			console.log(`Generated ${created.length} checklist(s)`);
+		}
+	} catch (e) {
+		console.error("Could not generate checklists: ", e);
 	}
 }
 
