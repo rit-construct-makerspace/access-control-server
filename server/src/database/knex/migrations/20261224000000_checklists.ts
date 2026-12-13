@@ -11,7 +11,7 @@ export async function up(knex: Knex): Promise<void> {
   if (!(await knex.schema.hasTable("ChecklistTemplates"))) {
     await knex.schema.createTable("ChecklistTemplates", (t) => {
       t.increments("id").primary();
-      t.integer("makerspaceID").notNullable().references("id").inTable("Zones")
+      t.integer("makerspaceID").notNullable().references("id").inTable("Makerspaces")
         .onUpdate("CASCADE").onDelete("CASCADE");
       t.string("name").notNullable();
       t.enu("trigger", ["ON_OPENING", "ON_CLOSING"]).notNullable();
@@ -42,7 +42,7 @@ export async function up(knex: Knex): Promise<void> {
       // Template may be deleted later; name/trigger/makerspace are denormalized so history survives
       t.integer("templateID").nullable().references("id").inTable("ChecklistTemplates")
         .onUpdate("CASCADE").onDelete("SET NULL");
-      t.integer("makerspaceID").notNullable().references("id").inTable("Zones")
+      t.integer("makerspaceID").notNullable().references("id").inTable("Makerspaces")
         .onUpdate("CASCADE").onDelete("CASCADE");
       t.string("name").notNullable();
       t.enu("trigger", ["ON_OPENING", "ON_CLOSING"]).notNullable();
