@@ -505,6 +505,11 @@ const TrainingModuleResolvers = {
           //Get Questions from quiz
           const questions = module.quiz.filter((i: any) => isQuestion(i));
 
+          const selectedTexts = (question: any): string[] => {
+            const chosenIDs = args.answerSheet.find((item) => item.itemID === question.id)?.optionIDs ?? [];
+            return question.options.filter((o: any) => chosenIDs.includes(o.id)).map((o: any) => o.text);
+          };
+
           for (const question of questions) {
             //Stop if question has no options (invalid format)
             if (!question.options)
@@ -540,10 +545,10 @@ const TrainingModuleResolvers = {
             //Increment incorrect otherwise
             if (submittedOptionIDsCorrect(correctOptionIDs, submittedOptionIDs)) {
               correct++;
-              choiceSummary.push({ questionNum: question.id, questionText: question.text, correct: true, comment: question.affirmation });
+              choiceSummary.push({ questionNum: question.id, questionText: question.text, correct: true, comment: question.affirmation, selected: selectedTexts(question) });
             } else {
               incorrect++;
-              choiceSummary.push({ questionNum: question.id, questionText: question.text, correct: false, comment: question.hint });
+              choiceSummary.push({ questionNum: question.id, questionText: question.text, correct: false, comment: question.hint, selected: selectedTexts(question) });
             }
 
           }

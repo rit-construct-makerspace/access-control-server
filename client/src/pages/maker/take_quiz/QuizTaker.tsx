@@ -13,6 +13,7 @@ import GET_TRAINING_MODULES from "../../../queries/trainingQueries";
 import { useIsMobile } from "../../../common/IsMobileProvider";
 import { GET_CURRENT_USER } from "../../../queries/userQueries";
 import { useMakeTheme } from "../../../common/MakeThemeProvider";
+import { YOUTUBE_IFRAME_PROPS, youtubeEmbedUrl } from "../../../common/youtube";
 
 const StyledDiv = styled.div`
   border-radius: 4px;
@@ -231,7 +232,7 @@ export default function QuizTaker({ module }: QuizTakerProps) {
               />
             );
           case QuizItemType.YoutubeEmbed:
-            return <StyledIFrame key={quizItem.id} src={`https://www.youtube.com/embed/${quizItem.text}`} />;
+            return <StyledIFrame key={quizItem.id} src={youtubeEmbedUrl(quizItem.text)} {...YOUTUBE_IFRAME_PROPS} />;
           case QuizItemType.PdfEmbed:
             return (
               <StyledDiv>

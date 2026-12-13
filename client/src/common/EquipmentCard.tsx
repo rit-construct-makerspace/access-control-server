@@ -139,7 +139,15 @@ const EquipmentCard = memo(function EquipmentCard(props: EquipmentCardProps) {
           </Stack>
           {/* Desc && reservation only? && learn more */}
           <Stack justifyContent={"space-between"} height={"inherit"}>
-            <ThemedMarkdown>{props.equipment.notes}</ThemedMarkdown>
+            <ThemedMarkdown
+              components={{
+                p({ children }) {
+                  return <p style={{ margin: "0 0 6px" }}>{children}</p>;
+                },
+              }}
+            >
+              {props.equipment.notes.replace(/(\r?\n){3,}/g, "\n\n")}
+            </ThemedMarkdown>
             <Stack direction={"row"} justifyContent={"space-between"} alignItems={"center"}>
               {
                 props.equipment.byReservationOnly ? (

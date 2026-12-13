@@ -24,6 +24,7 @@ interface ChoiceSummary {
   correct: boolean;
   comment: string;
   ungraded?: boolean;
+  selected?: string[];
 }
 
 const styles = {
@@ -58,6 +59,13 @@ export default function SubmissionCard({ summary }: ResultsCardProps) {
                   : <CloseIcon color="error" />}
                 <Typography sx={{ fontWeight: 500, mb: 1, ...styles.strongerBolds }}><ThemedMarkdown>{choiceSummary.questionText}</ThemedMarkdown></Typography>
               </Stack>
+              {
+                choiceSummary.selected && choiceSummary.selected.length > 0
+                  ? <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                    <b>Your answer:</b> {choiceSummary.selected.join(", ")}
+                  </Typography>
+                  : null
+              }
               {
                 choiceSummary.comment
                   ? <Stack direction={"row"} spacing={2} alignItems="center">
