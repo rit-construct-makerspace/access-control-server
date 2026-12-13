@@ -15,6 +15,25 @@ import CurrentHours from "../../common/CurrentHours";
 import { useState } from "react";
 import { useIsMobile } from "../../common/IsMobileProvider";
 
+const headerClosedKey = (id: string | number) => `makerspaceHeaderClosed:${id}`;
+
+function readHeaderClosed(id: string | number): boolean {
+  try {
+    return localStorage.getItem(headerClosedKey(id)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeHeaderClosed(id: string | number, closed: boolean) {
+  try {
+    if (closed) localStorage.setItem(headerClosedKey(id), "1");
+    else localStorage.removeItem(headerClosedKey(id));
+  } catch {
+    // storage unavailable; preference just isn't remembered
+  }
+}
+
 function HoursCard(hours: MakerspaceHours[], isMobile: boolean) {
   return (
     <Card sx={{ width: isMobile ? "100%" : "30%", height: "auto" }}>
@@ -145,11 +164,11 @@ export default function ExpandableHeader({ makerspace, makerspaceTrainings, staf
   const [searchParams, setSearchParams] = useSearchParams()
   const hasIncompleteStaffTrainings = staffTrainings.some(isIncompleteStatus);
   const openParam = searchParams.get("o");
-  const startOpen = openParam == null ? hasIncompleteStaffTrainings : openParam == "1";
+  const startOpen = openParam == null ? hasIncompleteStaffTrainings || !readHeaderClosed(makerspace.id) : openParam == "1";
   const [expanded, setExpanded] = useState<boolean>(user.visitor || startOpen);
 
   return (
-    <Accordion expanded={expanded} sx={{ border: "none" }} elevation={0} onChange={() => {setExpanded(!expanded); setSearchParams({"o":(!expanded)  ? "1" : "0"})}}>
+    <Accordion expanded={expanded} sx={{ border: "none" }} elevation={0} onChange={() => { setExpanded(!expanded); writeHeaderClosed(makerspace.id, expanded); setSearchParams({"o":(!expanded)  ? "1" : "0"})}}>
       <AccordionSummary>
         {TitleRow(
           navigate,
