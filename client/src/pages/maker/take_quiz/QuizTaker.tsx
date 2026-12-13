@@ -6,7 +6,8 @@ import Question from "./Question";
 import styled, { css } from "styled-components";
 import { gql } from "@apollo/client";
 import { useMutation } from "@apollo/client/react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { readOrigin } from "../../../common/trainingOrigin";
 import { toast } from "react-toastify";
 import Markdown from "react-markdown";
 import GET_TRAINING_MODULES from "../../../queries/trainingQueries";
@@ -137,12 +138,14 @@ export default function QuizTaker({ module }: QuizTakerProps) {
   };
 
   const navigate = useNavigate();
+  const location = useLocation();
+  const { from } = readOrigin(location.state);
 
   const submitAndViewResults = async () => {
     await submitModule({
       variables: { moduleID: module.id, answerSheet },
       refetchQueries: [{ query: GET_CURRENT_USER }, { query: GET_TRAINING_MODULES }],
-      onCompleted() { navigate(`results`); trainingSubmissionAnimation(); }
+      onCompleted() { navigate(`results`, { state: location.state }); trainingSubmissionAnimation(); }
     });
 
   };
@@ -151,7 +154,7 @@ export default function QuizTaker({ module }: QuizTakerProps) {
     if (!window.confirm("Are you sure you want to cancel this quiz? Progress will be lost.")) {
       return;
     }
-    navigate("../maker/training");
+    navigate(from);
     trainingCancelAnimation();
   };
 

@@ -1,4 +1,5 @@
 import { useQuery } from "@apollo/client/react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, Link, Typography } from "@mui/material";
 import { GET_PASSED_SUBMISSION, GET_REMAINING_SUBMISSIONS } from "../../../queries/getSubmissions";
 import { useIsMobile } from "../../../common/IsMobileProvider";
@@ -8,6 +9,8 @@ import { GET_MODULE } from "../../../queries/trainingQueries";
 
 export default function RetakeQuiz(props: { moduleID: number }) {
     const isMobile = useIsMobile();
+    const navigate = useNavigate();
+    const location = useLocation();
 
     const submissions = useQuery(GET_REMAINING_SUBMISSIONS,
         {
@@ -36,7 +39,7 @@ export default function RetakeQuiz(props: { moduleID: number }) {
                 <Typography>If you would like to unlock this training early and seek help with the quiz, please see a Makerspace Mentor.</Typography>
               </Stack>
               : <Stack>
-                <Typography>Click <Link href={`/app/maker/training/${props.moduleID}`}>here</Link> {passedSubmission?.data?.passingSubmission? <>if you would like to renew your training.</>: <>to retake this quiz.</>}</Typography>
+                <Typography>Click <Link component="button" type="button" sx={{ verticalAlign: "baseline" }} onClick={() => navigate(`/maker/training/${props.moduleID}`, { state: location.state })}>here</Link> {passedSubmission?.data?.passingSubmission? <>if you would like to renew your training.</>: <>to retake this quiz.</>}</Typography>
                 <Typography component="div">You have {remainingAttempts} {remainingAttempts === 1 ? <>attempt</> : <>attempts</>} remaining today.</Typography>
               </Stack>
             }
