@@ -40,6 +40,10 @@ export function buildWelcomeEmail(template: Template, firstName: string): Render
     return renderEmailTemplate(template, { firstName, appUrl: appUrl() });
 }
 
+export function buildForgotIdEmail(template: Template, firstName: string, makerspace: string): RenderedEmail {
+    return renderEmailTemplate(template, { firstName, makerspace, date: today() });
+}
+
 export function buildAccountInviteEmail(template: Template): RenderedEmail {
     return renderEmailTemplate(template, { appUrl: appUrl() });
 }

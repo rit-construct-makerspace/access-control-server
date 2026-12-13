@@ -3,7 +3,7 @@ import * as Mailgun from "mailgun.js"
 import { generateReceiptEmail } from "./receipt-template.js"
 import {
     BalanceChangeInfo, ExpiryDescription, ReservationStatusInfo,
-    buildAccountInviteEmail, buildCreditsPendingEmail, buildWelcomeEmail,
+    buildAccountInviteEmail, buildCreditsPendingEmail, buildForgotIdEmail, buildWelcomeEmail,
     buildBalanceChangeEmail, buildHoldPlacedEmail, buildReservationStatusEmail, buildTrainingExpiryEmail
 } from "./emailContent.js";
 import { getEmailTemplate } from "../../database/repositories/SiteSettings/EmailTemplatesRepository.js";
@@ -133,6 +133,18 @@ export async function send_account_invite_email(email: string) {
         textContent: content.text,
         htmlContent: content.html,
     }).catch((err: any) => { console.error("Error sending account invite email", err) });
+}
+
+export async function send_forgot_id_email(email: string, firstName: string, makerspace: string) {
+    const content = buildForgotIdEmail(await getEmailTemplate("forgot_id"), firstName, makerspace);
+    const result = await send_generic_email({
+        fromAccount: "welcome",
+        to: [email],
+        subject: content.subject,
+        textContent: content.text,
+        htmlContent: content.html,
+    });
+    return result;
 }
 
 export async function send_credits_pending_email(email: string, amountCents: number, reason: string) {
