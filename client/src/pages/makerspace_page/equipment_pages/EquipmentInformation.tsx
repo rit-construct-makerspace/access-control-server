@@ -150,7 +150,7 @@ export default function EquipmentInformation(props: EquipmentInformationProps) {
             <FileUploadButton
               color="info"
               variant="contained"
-              text="Upload Image"
+              text="Upload Image" cropAspect={1} displayWidth={200}
               onUpload={(name: string) => { setImageUrl(_old => name); handleEquipmentUpdate(); }}
             />
             {props.equipment.archived ? (

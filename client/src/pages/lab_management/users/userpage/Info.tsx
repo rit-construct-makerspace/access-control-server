@@ -63,7 +63,7 @@ export default function Info(props: InfoProps) {
               <FileUploadButton
                 text={props.user.profilePicture ? "Change picture" : "Upload picture"}
                 variant="outlined"
-                endpoint="/api/uploads/profile-picture"
+                endpoint="/api/uploads/profile-picture" cropAspect={1} cropRound displayWidth={240}
                 accept="image/png,image/jpeg,image/gif,image/webp"
                 unsupportedMessage="profile pictures must be PNG, JPEG, GIF or WebP"
                 onUpload={(fileID) => setProfilePicture({ variables: { userID: props.user.id, fileID } })}

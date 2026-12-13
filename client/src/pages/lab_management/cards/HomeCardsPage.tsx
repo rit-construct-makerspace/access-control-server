@@ -187,7 +187,7 @@ export default function HomeCardsPage() {
               <FileUploadButton
                 variant="contained"
                 color="info"
-                text="Upload image"
+                text="Upload image" cropAspect={4 / 3} displayWidth={400}
                 accept="image/*"
                 onUpload={(name: string) => setDraft({ ...draft, imageUrl: name })}
               />
