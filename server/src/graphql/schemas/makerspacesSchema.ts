@@ -29,6 +29,7 @@ export const MakerspacesTypeDefs = gql`
     items: [InventoryItem]
     imageUrl: String
     trainingModules: [TrainingModule]
+    staffTrainingModules: [TrainingModule]
     devices: [Device]
     genericDevices: [Device]
     cores: [Core]

@@ -233,6 +233,8 @@ export interface TrainingModuleRow {
   makerspaceID: number | null;
   /** Whether or not the training should expire */
   expires: boolean
+  /** Only visible to, and required of, staff of the associated makerspace */
+  staffOnly: boolean
 }
 
 // not a table but the json structure for a column on the table above

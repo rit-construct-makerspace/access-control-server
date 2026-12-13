@@ -53,6 +53,7 @@ export interface Module {
   isLocked?: boolean;
   makerspaceID: number | null;
   expires: boolean
+  staffOnly?: boolean
 }
 
 export interface Submission {

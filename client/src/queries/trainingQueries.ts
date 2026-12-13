@@ -82,16 +82,16 @@ export const GET_ARCHIVED_TRAINING_MODULES = gql`
 `;
 
 export const CREATE_TRAINING_MODULE = gql`
-  mutation CreateTrainingModule($name: String!, $quiz: JSON!, $makerspaceID: ID, $expires: Boolean) {
-    createModule(name: $name, quiz: $quiz, makerspaceID: $makerspaceID, expires: $expires) {
+  mutation CreateTrainingModule($name: String!, $quiz: JSON!, $makerspaceID: ID, $expires: Boolean, $staffOnly: Boolean) {
+    createModule(name: $name, quiz: $quiz, makerspaceID: $makerspaceID, expires: $expires, staffOnly: $staffOnly) {
       id
     }
   }
 `;
 
 export const UPDATE_MODULE = gql`
-  mutation UpdateModule($id: ID!, $name: String!, $quiz: JSON!, $reservationPrompt: JSON, $makerspaceID: ID, $expires: Boolean) {
-    updateModule(id: $id, name: $name, quiz: $quiz, reservationPrompt: $reservationPrompt, makerspaceID: $makerspaceID, expires: $expires) {
+  mutation UpdateModule($id: ID!, $name: String!, $quiz: JSON!, $reservationPrompt: JSON, $makerspaceID: ID, $expires: Boolean, $staffOnly: Boolean) {
+    updateModule(id: $id, name: $name, quiz: $quiz, reservationPrompt: $reservationPrompt, makerspaceID: $makerspaceID, expires: $expires, staffOnly: $staffOnly) {
       id
     }
   }

@@ -37,7 +37,7 @@ export default function ManageMakerspaceTrainings(props: ManageMakerspaceTrainin
         props.trainings.map((training: TrainingModule) => (
           <Card>
             <Stack direction={"row"} justifyContent={"space-between"} padding={"10px"} alignItems={"center"}>
-              <Typography>{training.name} ID: {training.id}</Typography>
+              <Typography>{training.name} ID: {training.id}{training.staffOnly ? " (Staff Only)" : ""}</Typography>
               <IconButton color="error" onClick={() => removeTraining({ variables: { makerspaceID: props.makerspaceID, moduleID: training.id } })}>
                 <DeleteIcon />
               </IconButton>

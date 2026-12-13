@@ -243,7 +243,21 @@ export default function EditModulePage({
               <ToggleButton value="dont_expire">
                 Don't Expire
               </ToggleButton>
-            </ToggleButtonGroup>
+          </ToggleButtonGroup>
+          <ToggleButtonGroup
+            exclusive
+            value={module.staffOnly ? "staff" : "everyone"}
+            onChange={(e, value) => value && setModule((draft) => {
+              draft.staffOnly = value == "staff";
+            })}
+          >
+            <ToggleButton value="everyone">
+              Everyone
+            </ToggleButton>
+            <ToggleButton value="staff">
+              Staff Only
+            </ToggleButton>
+          </ToggleButtonGroup>
 
           {moduleArchived ? (
             <Button
