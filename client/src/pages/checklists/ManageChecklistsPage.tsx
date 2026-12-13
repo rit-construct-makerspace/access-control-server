@@ -213,8 +213,8 @@ export default function ManageChecklistsPage() {
 
   return (
     <Stack padding="25px" spacing={2}>
-      <title>{`To-do Lists | ${makeTheme.title}`}</title>
-      <Typography variant="h4">To-do Lists</Typography>
+      <title>{`Checklists | ${makeTheme.title}`}</title>
+      <Typography variant="h4">Checklists</Typography>
       <Tabs value={tab} onChange={(_e, v) => setTab(v)}>
         <Tab label="Lists" />
         <Tab label="History" />
