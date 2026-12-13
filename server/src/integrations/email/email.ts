@@ -135,8 +135,8 @@ export async function send_account_invite_email(email: string) {
     }).catch((err: any) => { console.error("Error sending account invite email", err) });
 }
 
-export async function send_forgot_id_email(email: string, firstName: string) {
-    const content = buildForgotIdEmail(await getEmailTemplate("forgot_id"), firstName);
+export async function send_forgot_id_email(email: string, firstName: string, makerspace: string) {
+    const content = buildForgotIdEmail(await getEmailTemplate("forgot_id"), firstName, makerspace);
     const result = await send_generic_email({
         fromAccount: "welcome",
         to: [email],

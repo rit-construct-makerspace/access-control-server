@@ -177,6 +177,8 @@ Create your account by [logging in]({{appUrl}}) with this email address to claim
         description: "Sent to a user when staff remind them they left their ID card behind.",
         variables: [
             { name: "firstName", description: "The user's first name", example: "Alex" },
+            { name: "makerspace", description: "Name of the makerspace the reminder was sent from", example: "The Shed" },
+            { name: "date", description: "Today's date", example: "12/11/2026" },
         ],
         defaultSubject: "MakeACS: You Forgot Your ID",
         defaultBody: `![MakeACS Logo](https://demo.makeacs.com/api/uploads/63576cad-6ffb-4da0-9f31-5d1ebf251c64)
@@ -185,7 +187,7 @@ Create your account by [logging in]({{appUrl}}) with this email address to claim
 
 Hi {{firstName}},
 
-Staff noticed you were at the makerspace without your ID card. Your ID is needed to access the space and use equipment, so please remember to bring it with you next time.
+Staff noticed you were at {{makerspace}} on {{date}} without your ID card. Your ID is needed to access the space and use equipment, so please remember to bring it with you next time.
 
 Questions? Email [contact@example.com](mailto:contact@example.com).`,
     },

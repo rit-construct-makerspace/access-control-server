@@ -14,8 +14,8 @@ import SignupAnswerBlobs from "../SignupAnswerBlobs";
 import { format, parseISO } from "date-fns";
 
 const SEND_FORGOT_ID_EMAIL = gql`
-  mutation SendForgotIdEmail($userID: ID!) {
-    sendForgotIdEmail(userID: $userID)
+  mutation SendForgotIdEmail($userID: ID!, $makerspaceID: ID!) {
+      sendForgotIdEmail(userID: $userID, makerspaceID: $makerspaceID)
   }
 `;
 
@@ -85,7 +85,7 @@ export default function Info(props: InfoProps) {
           startIcon={<BadgeIcon />}
           variant="outlined"
           disabled={sendingForgotId}
-          onClick={() => sendForgotId({ variables: { userID: props.user.id } })}
+          onClick={() => sendForgotId({ variables: { userID: props.user.id, makerspaceID } })}
           size={isMobile ? "small" : undefined}
         >
           Forgot ID

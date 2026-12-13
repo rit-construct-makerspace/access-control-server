@@ -566,12 +566,14 @@ const UsersResolvers = {
 
     sendForgotIdEmail: async (
       _parent: any,
-      args: { userID: string },
+      args: { userID: string, makerspaceID: string },
       { isStaff }: ApolloContext
     ) => isStaff(async (executingUser: any) => {
       const target = await UserRepo.getUserByID(Number(args.userID));
       if (!target) throw new EntityNotFound("User not found");
-      const result = await send_forgot_id_email(getUserEmail(target), target.firstName);
+      const makerspace = await getMakerspaceByID(Number(args.makerspaceID));
+      if (!makerspace) throw new EntityNotFound("Makerspace not found");
+      const result = await send_forgot_id_email(getUserEmail(target), target.firstName, makerspace.name);
       // Development mode reports status 500 without sending anything
       if (process.env.NODE_ENV !== "development" && result.status !== 200) {
         throw new GraphQLError("Failed to send the email");

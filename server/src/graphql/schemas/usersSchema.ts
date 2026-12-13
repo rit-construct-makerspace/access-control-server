@@ -161,7 +161,7 @@ export const UsersTypeDefs = gql`
     forceArchiveUser(userID: ID!, force: Boolean): User
 
     "Email the user a reminder that they forgot their ID card"
-    sendForgotIdEmail(userID: ID!): Boolean
+    sendForgotIdEmail(userID: ID!, makerspaceID: ID!): Boolean
 
     """
     Create an unclaimed account for an email and send them an invite to finish setting it up.
