@@ -14,6 +14,8 @@ import MakerspacePage from "./pages/makerspace_page/MakerspacePage";
 import AnnouncementsDisplay from "./pages/signage/AnnouncementsDisplay";
 import CardsDisplay from "./pages/signage/CardsDisplay";
 import HomeCardsPage from "./pages/lab_management/cards/HomeCardsPage";
+import ChecklistsPage from "./pages/checklists/ChecklistsPage";
+import ManageChecklistsPage from "./pages/checklists/ManageChecklistsPage";
 import EventsDisplay from "./pages/signage/EventsDisplay";
 import HoursDisplay from "./pages/signage/HoursDisplay";
 import OnShiftDisplay from "./pages/signage/OnShiftDisplay";
@@ -163,6 +165,7 @@ export const routes = [
             children: [
               { path: "/user/trainings", element: <UserTraingingsPage /> },
               { path: "/user/settings", element: <UserSettingsPage /> },
+              { path: "/checklists", element: <ChecklistsPage /> },
 
               { path: "/makerspace/:makerspaceID/reserve/:equipmentID", element: <ReservationRequestPage /> },
 
@@ -212,6 +215,7 @@ export const routes = [
                               { path: "/makerspace/:makerspaceID/edit/room/:roomID", element: <ManageRoomPage /> },
                               { path: "/makerspace/:makerspaceID/currency", element: <CurrencyPage /> },
 
+                              { path: "/makerspace/:makerspaceID/checklists", element: <ManageChecklistsPage /> },
                               { path: "/makerspace/:makerspaceID/devices", element: <DevicesPage /> },
                               { path: "/makerspace/:makerspaceID/devices/new", element: <NewDevicePage /> },
                             ],

@@ -12,6 +12,7 @@ import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import HandymanIcon from '@mui/icons-material/Handyman';
 import RouterIcon from '@mui/icons-material/Router';
+import ChecklistIcon from '@mui/icons-material/Checklist';
 import { ButtonBase, Stack, Typography } from "@mui/material";
 import { useState } from "react";
 import { useQuery } from "@apollo/client/react";
@@ -186,6 +187,15 @@ export default function StaffBar() {
           to={`/makerspace/${makerspaceID}/shifts`}
           icon={<EventAvailableIcon />}
         />
+            : null
+        }
+        {
+          isManager
+            ? <NavLink
+              primary={"To-do Lists"}
+              to={`/makerspace/${makerspaceID}/checklists`}
+              icon={<ChecklistIcon />}
+            />
             : null
         }
         {

@@ -21,7 +21,7 @@
     "knex:migrate:rollback": "cross-env NODE_OPTIONS=\"--import tsx\" npx knex --knexfile server/src/database/knex/knexFile.ts migrate:rollback",
     "knex:migrate:unlock": "cross-env NODE_OPTIONS=\"--import tsx\" npx knex --knexfile server/src/database/knex/knexFile.ts migrate:unlock",
     "lint": "cd server/ && eslint -c eslint.config.js src/**/*.ts",
-    "test": "tsx --test server/src/shifts/shiftDisplayLogic.test.ts server/src/files/fileTypes.test.ts server/src/users/preferredName.test.ts server/src/users/userEmail.test.ts server/src/users/bulkCredit.test.ts server/src/signup/signupForm.test.ts server/src/training/quizQuestions.test.ts server/src/reservations/reservationForm.test.ts server/src/integrations/email/emailTemplateEngine.test.ts client/src/common/appUrl.test.ts",
+    "test": "tsx --test server/src/shifts/shiftDisplayLogic.test.ts server/src/files/fileTypes.test.ts server/src/users/preferredName.test.ts server/src/users/userEmail.test.ts server/src/users/bulkCredit.test.ts server/src/signup/signupForm.test.ts server/src/training/quizQuestions.test.ts server/src/reservations/reservationForm.test.ts server/src/integrations/email/emailTemplateEngine.test.ts server/src/checklists/checklistSchedule.test.ts client/src/common/appUrl.test.ts",
     "lint-fix": "cd server/ && eslint -c eslint.config.js --fix src/**/*.ts"
   },
   "keywords": [],

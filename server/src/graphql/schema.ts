@@ -68,6 +68,8 @@ import ThemeResolver from "./resolvers/themeResolver.js";
 import { SiteBrandingTypeDefs } from "./schemas/siteBrandingSchema.js";
 import { HomeCardsTypeDefs } from "./schemas/homeCardsSchema.js";
 import HomeCardsResolver from "./resolvers/homeCardsResolver.js";
+import { ChecklistTypeDefs } from "./schemas/checklistSchema.js";
+import ChecklistResolver from "./resolvers/checklistResolver.js";
 import SiteBrandingResolver from "./resolvers/siteBrandingResolver.js";
 import { EmailTemplateTypeDefs } from "./schemas/emailTemplateSchema.js";
 import EmailTemplateResolver from "./resolvers/emailTemplateResolver.js";
@@ -120,6 +122,7 @@ export const schema = makeExecutableSchema({
     ThemeTypeDefs,
     SiteBrandingTypeDefs,
     HomeCardsTypeDefs,
+    ChecklistTypeDefs,
     EmailTemplateTypeDefs,
     SignupFormTypeDefs,
     ShiftsTypeDefs,
@@ -159,6 +162,7 @@ export const schema = makeExecutableSchema({
     ThemeResolver,
     SiteBrandingResolver,
     HomeCardsResolver,
+    ChecklistResolver,
     EmailTemplateResolver,
     SignupFormResolver,
     ShiftsResolver,
