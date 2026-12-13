@@ -8,9 +8,11 @@ export default defineConfig(({ command }) => {
   return {
     plugins: [
       react(),
-      eslint({
+      // Lint only in dev: production installs skip devDependencies (e.g. typescript-eslint),
+      // so loading eslint.config.js during `vite build` fails there. Use `npm run lint` in CI.
+      isDev && eslint({
         dev: true,
-        build: true, // lint on build
+        build: false,
         cache: true, // cache lints
         emitWarning: true,
         emitError: true,
