@@ -148,7 +148,12 @@ const EquipmentCard = memo(function EquipmentCard(props: EquipmentCardProps) {
                   <Typography variant="subtitle1" textAlign={props.isMobile ? "center" : undefined}>
                     Reservation only.
                     {
-                      branding.contactEmail === "" ? " Contact staff to schedule." : <>
+                      props.equipment.schedulable ? (
+                        hasNotTakenModule ? " Complete Trainings to Reserve."
+                        : props.equipment.requiresInPerson && !hasApprovedAccessCheck ? " Complete Sign-Off to Reserve."
+                        : null
+                      )
+                      : branding.contactEmail === "" ? " Contact staff to schedule." : <>
                         {" "}Email{" "}
                         <Link href={`mailto:${branding.contactEmail}`} target={"_blank"}>
                           {" "}

@@ -20,7 +20,13 @@ async function sendSlackMessage(message: ChatPostMessageArguments) {
     return; // Send messages to the void if slack not configured
   }
 
-  return await web.chat.postMessage(message);
+  // Notifications are best-effort: a Slack failure must never crash the server or fail the caller
+  try {
+    return await web.chat.postMessage(message);
+  } catch (error) {
+    console.error("Failed to send Slack message:", error);
+    return;
+  }
 }
 
 export async function notifyToolItemMarked(uniqueIdentifier: string, makerspaceID: number, instanceID: number, typeID: number, newStatusOrCondition: string) {
