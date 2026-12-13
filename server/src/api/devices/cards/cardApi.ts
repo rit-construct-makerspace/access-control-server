@@ -1,5 +1,5 @@
 import expressWs from 'express-ws';
-import * as Atrium from "../../../integrations/atrium-integration/atrium.js";
+import * as Atrium from "../../../integrations/atrium.js";
 import { CurrencySource } from "../../../integrations/currency/types.js";
 import * as UserRepo from "../../../database/repositories/Users/UserRepository.js";
 import * as TempCardRepo from "../../../database/repositories/Users/TempCardRepository.js";

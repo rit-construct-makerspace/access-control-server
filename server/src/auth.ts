@@ -27,7 +27,7 @@ import { getHoldsByUser } from "./database/repositories/Holds/HoldsRepository.js
 import { CurrentUser } from "./context.js";
 import { createUnassocaitedAuditLog } from "./database/repositories/AuditLogs/AuditLogRepository.js";
 import { insertTempRole } from './database/repositories/tempRolesRepo.js';
-import { generateAtriumToken } from './integrations/atrium-integration/atrium.js';
+import { generateAtriumToken } from './integrations/atrium.js';
 import * as SessionRepo from "./database/repositories/Users/SessionRepository.js";
 import { setupGoogleAuth } from "./googleAuth.js";
 import { promoteIfInitialAdmin } from "./bootstrapAdmin.js";

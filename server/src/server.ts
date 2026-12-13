@@ -25,7 +25,7 @@ import { createLedger } from "./database/repositories/Store/InventoryLedgerRepos
 import { getMakerspaceHoursNextWeek } from "./database/repositories/Makerspaces/MakerspaceHoursRepository.js";
 import { getPassedTrainingsDaysAgo as getExpiringPassedTrainingsDaysAgo, purgeExpiredPassedModules } from "./database/repositories/Training/PassedRepository.js";
 import * as Emailer from "./integrations/email/email.js"
-import { pingAtrium } from "./integrations/atrium-integration/atrium.js";
+import { pingAtrium } from "./integrations/atrium.js";
 import { detectContentType, FILE_ID_PATTERN, getFile, MAX_UPLOAD_BYTES, storeFile } from "./database/repositories/Files/FileRepository.js";
 import { MAX_PROFILE_PICTURE_BYTES, validateProfilePicture } from "./files/fileTypes.js";
 import { isStaff } from "./privilege.js";
