@@ -29,6 +29,7 @@ import GET_ROOMS from "../../../queries/roomQueries";
 import RequestWrapper2 from "../../../common/RequestWrapper2";
 import SaveIcon from "@mui/icons-material/Save";
 import EquipmentTrainings from "./EquipmentTrainings";
+import { moveItem } from "../../../common/ReorderButtons";
 import ReservationFormEditor from "./ReservationFormEditor";
 import ArchiveIcon from "@mui/icons-material/Archive";
 import UnarchiveIcon from "@mui/icons-material/Unarchive";
@@ -297,6 +298,11 @@ export default function EquipmentInformation(props: EquipmentInformationProps) {
           removeModule={(mID) => {
             setModuleIds((prev) => { prev.splice(prev.indexOf(mID), 1); return prev; });
             handleEquipmentUpdate();
+          }}
+          moveModule={(from, to) => {
+            const newIDs = moveItem(props.equipment.trainingModules.map((mod) => mod.id), from, to);
+            setModuleIds(newIDs);
+            handleEquipmentUpdate(newIDs);
           }}
         />
       </Stack>

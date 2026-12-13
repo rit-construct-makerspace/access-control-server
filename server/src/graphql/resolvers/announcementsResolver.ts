@@ -4,7 +4,7 @@
  */
 
 import { ApolloContext } from "../../context.js";
-import { getAnnouncements, getAnnouncementByID, createAnnouncement, updateAnnouncement, deleteAnnouncement } from "../../database/repositories/Announcements/AnnouncementsRepository.js";
+import { getAnnouncements, getAnnouncementByID, createAnnouncement, updateAnnouncement, deleteAnnouncement, reorderAnnouncements } from "../../database/repositories/Announcements/AnnouncementsRepository.js";
 
 const AnnouncementsResolver = {
 
@@ -83,6 +83,19 @@ const AnnouncementsResolver = {
       { isAdmin }: ApolloContext) =>
       isAdmin(async () => {
         return await deleteAnnouncement(args.id);
+      }),
+
+    /**
+     * Set the display order of announcements
+     * @argument ids Announcement IDs in the order they should appear
+     * @returns all Announcements in their new order
+     */
+    reorderAnnouncements: async (
+      _parent: any,
+      args: { ids: (string | number)[] },
+      { isAdmin }: ApolloContext) =>
+      isAdmin(async () => {
+        return await reorderAnnouncements(args.ids.map(Number));
       }),
 
   }

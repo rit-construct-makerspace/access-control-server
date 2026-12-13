@@ -33,6 +33,8 @@ export interface AuditLogRow {
 export interface EquipmentRow {
   /**  Primary Key */
   id: number;
+  /** Explicit display order within the room, ascending */
+  sortOrder?: number;
   /** human readable name of the equipment */
   name: string;
   /** date the equipment was added to the system */
@@ -193,6 +195,8 @@ export interface RoomSwipeRow {
 
 export interface RoomRow {
   id: number;
+  /** Explicit display order, ascending */
+  sortOrder?: number;
   name: string;
   archived: boolean;
   makerspaceID: number | null;
@@ -405,6 +409,8 @@ export interface ChecklistRunTaskRow {
 
 export interface AnnouncementRow {
   id: number;
+  /** Explicit display order, ascending */
+  sortOrder?: number;
   title: string;
   description: string;
 }
@@ -437,6 +443,8 @@ export interface AccessCheckRow {
 export interface MakerspaceRow {
   /** Primary Key */
   id: number;
+  /** Explicit display order, ascending */
+  sortOrder?: number;
   /** A human readable name for the makerspace */
   name: string;
   /** Quick blurb explaining what happens in this makerspace */

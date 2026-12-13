@@ -17,6 +17,8 @@ import ManageRoomTrainings from "./ManageRoomTrainings";
 import { toast } from "react-toastify";
 import EquipmentBlockDialog from "./EquipmentBlockDialog";
 import { useMakeTheme } from "../../common/MakeThemeProvider";
+import { REORDER_ROOM_EQUIPMENT } from "../../queries/reorderQueries";
+import ReorderButtons, { moveItem } from "../../common/ReorderButtons";
 
 export interface Swipe {
   id: string;
@@ -41,6 +43,10 @@ export default function ManageRoomPage() {
   const [archiveRoom] = useMutation(ARCHIVE_ROOM);
   const [unarchiveRoom] = useMutation(UNARCHIVE_ROOM);
   const [deleteRoom] = useMutation(DELETE_ROOM);
+  const [reorderEquipment] = useMutation(REORDER_ROOM_EQUIPMENT, {
+    refetchQueries: [{ query: GET_ROOM, variables: { id: roomID } }],
+    onError: (error) => toast.error(`Failed to reorder equipment: ${error.message}`),
+  });
 
   const [roomName, setRoomName] = useState("");
   const [equipmentBlockingDelete, setEquipmentBlockingDelete] = useState<{ id: number; name: string }[]>([]);
@@ -156,6 +162,23 @@ export default function ManageRoomPage() {
                     Update Room Name
                   </Button>
                   <ManageRoomTrainings roomID={Number(roomID)} trainings={roomTrainings} />
+                  {room.equipment.length > 1 ? (
+                    <Stack spacing={1} width="100%">
+                      <Typography variant="h6">Equipment Order</Typography>
+                      {room.equipment.map((equipment: { id: number; name: string }, index: number) => (
+                        <Stack key={equipment.id} direction="row" alignItems="center" justifyContent="space-between">
+                          <Typography>{equipment.name}</Typography>
+                          <ReorderButtons
+                            index={index}
+                            count={room.equipment.length}
+                            onMove={(from, to) => reorderEquipment({
+                              variables: { roomID: roomID, ids: moveItem(room.equipment as { id: number }[], from, to).map((e) => e.id) },
+                            })}
+                          />
+                        </Stack>
+                      ))}
+                    </Stack>
+                  ) : null}
                 </Stack>
                 <Stack spacing={2} width={isMobile ? "auto" : "50%"}>
                   <RoomMakerspaceAssociation

@@ -5,13 +5,14 @@
 import { EntityNotFound } from "../../../EntityNotFound.js";
 import { knex } from "../../knex/index.js";
 import { AnnouncementRow } from "../../knex/tables.js";
+import { applyOrder } from "../ordering.js";
 
 /**
  * fetch every Announcement
  * @returns array of AnnouncementRow
  */
 export async function getAnnouncements() {
-  return knex("Announcements").orderBy("id", "desc");
+  return knex("Announcements").orderBy([{ column: "sortOrder", order: "asc" }, { column: "id", order: "desc" }]);
 }
 
 /**
@@ -73,4 +74,15 @@ export async function updateAnnouncement(announcement: {
 export async function deleteAnnouncement(id: number): Promise<boolean> {
   await knex("Announcements").where({ id: id }).delete();
   return true;
+}
+
+/**
+ * Set the display order of announcements
+ * @param ids announcement IDs in the order they should appear
+ * @returns all announcements in their new order
+ */
+export async function reorderAnnouncements(ids: number[]): Promise<AnnouncementRow[]> {
+  const current = (await getAnnouncements()).map((a: AnnouncementRow) => a.id);
+  await applyOrder("Announcements", current, ids);
+  return getAnnouncements();
 }

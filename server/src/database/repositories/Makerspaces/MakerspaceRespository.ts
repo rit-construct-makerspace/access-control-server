@@ -7,6 +7,7 @@ import { knex } from '../../knex/index.js';
 import { TrainingModuleRow, MakerspaceRow, UserRow } from '../../knex/tables.js';
 import { MakerspaceInput } from '../../../graphql/schemas/makerspacesSchema.js';
 import * as ModuleRepo from '../Training/ModuleRepository.js';
+import { applyOrder, nextSortOrder } from '../ordering.js';
 
 
 /**
@@ -14,7 +15,7 @@ import * as ModuleRepo from '../Training/ModuleRepository.js';
  * @returns all Makerspaces
  */
 export async function getMakerspaces(archived = false): Promise<MakerspaceRow[]> {
-  return await knex('Makerspaces').select().where({ archived: archived });
+  return await knex('Makerspaces').select().where({ archived: archived }).orderBy([{ column: 'sortOrder', order: 'asc' }, { column: 'id', order: 'asc' }]);
 }
 
 /**
@@ -32,7 +33,7 @@ export async function getMakerspaceByID(id: number): Promise<MakerspaceRow | und
  * @returns new makerspaces
  */
 export async function createMakerspace(name: string): Promise<MakerspaceRow> {
-  const makerspaceRow = (await knex('Makerspaces').insert({ name }).returning('*'))[0];
+  const makerspaceRow = (await knex('Makerspaces').insert({ name, sortOrder: await nextSortOrder('Makerspaces') }).returning('*'))[0];
 
   await knex.raw(`INSERT INTO \"DefaultHours\" (\"dayOfWeek\", \"makerspaceID\") VALUES (0, ${makerspaceRow.id})`)
   await knex.raw(`INSERT INTO \"DefaultHours\" (\"dayOfWeek\", \"makerspaceID\") VALUES (1, ${makerspaceRow.id})`)
@@ -132,4 +133,14 @@ export async function archiveMakerspace(id: number, archive = true): Promise<Mak
 export async function getValidStaff(id: number): Promise<UserRow[]> {
   return await knex("Users").leftJoin("Staff", "Users.id", "Staff.userID").leftJoin("Managers", "Users.id", "Managers.userID")
     .where("Staff.makerspaceID", "=", id).orWhere("Managers.makerspaceID", "=", id).orWhere("admin", "=", true).select("Users.*").distinct("Users.id");
+}
+/**
+ * Set the display order of makerspaces
+ * @param ids makerspace IDs in the order they should appear
+ * @returns non-archived makerspaces in their new order
+ */
+export async function reorderMakerspaces(ids: number[]): Promise<MakerspaceRow[]> {
+  const current = (await knex('Makerspaces').select('id').orderBy([{ column: 'sortOrder', order: 'asc' }, { column: 'id', order: 'asc' }])).map((m) => m.id);
+  await applyOrder('Makerspaces', current, ids);
+  return getMakerspaces();
 }

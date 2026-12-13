@@ -8,6 +8,7 @@ import assert from "assert";
 import { RoomSwipeRow, TrainingModuleRow } from "../../knex/tables.js";
 import { EntityNotFound } from "../../../EntityNotFound.js";
 import * as ModuleRepo from "../Training/ModuleRepository.js";
+import { applyOrder, nextSortOrder } from "../ordering.js";
 
 /**
  * Fetch a room by its ID
@@ -36,7 +37,7 @@ export async function getRooms(): Promise<Room[]> {
  * @returns {Room[]} rooms
  */
 export async function getRoomsByMakerspace(makerspaceID: number): Promise<Room[]> {
-  const rawRooms = await knex("Rooms").select("id", "name", "archived", "makerspaceID").where({ makerspaceID: makerspaceID });
+  const rawRooms = await knex("Rooms").select("id", "name", "archived", "makerspaceID").where({ makerspaceID: makerspaceID }).orderBy([{ column: "sortOrder", order: "asc" }, { column: "id", order: "asc" }]);
 
   return rawRooms.map((raw) => new Room(raw));
 }
@@ -52,6 +53,7 @@ export async function addRoom(room: Room): Promise<Room> {
       {
         name: room.name,
         makerspaceID: room.makerspaceID,
+        sortOrder: await nextSortOrder("Rooms", { makerspaceID: room.makerspaceID }),
       },
       "id"
     )
@@ -201,4 +203,16 @@ export async function hasRoomTrainings(roomID: number, userID: number): Promise<
   }
 
   return true;
+}
+
+/**
+ * Set the display order of rooms within a makerspace
+ * @param makerspaceID the makerspace the rooms belong to
+ * @param ids room IDs in the order they should appear
+ * @returns the makerspace's rooms in their new order
+ */
+export async function reorderRooms(makerspaceID: number, ids: number[]): Promise<Room[]> {
+  const current = (await getRoomsByMakerspace(makerspaceID)).map((r) => r.id);
+  await applyOrder("Rooms", current, ids);
+  return getRoomsByMakerspace(makerspaceID);
 }

@@ -84,6 +84,29 @@ const RoomResolvers = {
         return newRoom;
       }),
 
+    reorderRooms: async (
+      _parent: any,
+      args: { makerspaceID: string | number; ids: (string | number)[] },
+      { isManagerFor }: ApolloContext
+    ) =>
+      isManagerFor(Number(args.makerspaceID), async () => {
+        return await RoomRepo.reorderRooms(Number(args.makerspaceID), args.ids.map(Number));
+      }),
+
+    reorderRoomEquipment: async (
+      _parent: any,
+      args: { roomID: string | number; ids: (string | number)[] },
+      { isManager }: ApolloContext
+    ) =>
+      isManager(async (user: CurrentUser) => {
+        const room = await RoomRepo.getRoomByID(Number(args.roomID));
+        if (!room) throw new GraphQLError(`Room ${args.roomID} does not exist`);
+        if (!user.manager.includes(room.makerspaceID ?? -1) && !user.admin) {
+          throw new GraphQLError(`Insufficent Privilege for Makerspace ${room.makerspaceID}`);
+        }
+        return await EquipmentRepo.reorderEquipmentInRoom(room.id, args.ids.map(Number));
+      }),
+
     archiveRoom: async (_parent: any, args: { roomID: number }, { isManager }: ApolloContext) =>
       isManager(async (user: CurrentUser) => {
         const room = await RoomRepo.getRoomByID(args.roomID);
