@@ -12,6 +12,8 @@ import { ToolItemInstanceInput, ToolItemTypeInput } from "../schemas/toolItemsSc
 import { getRoomByID, hasRoomTrainings } from "../../database/repositories/Rooms/RoomRepository.js";
 import { hasMakerspaceTrainings } from "../../database/repositories/Makerspaces/MakerspaceRespository.js";
 import { isApproved } from "../../database/repositories/Equipment/AccessChecksRepository.js";
+import { hasActiveHolds } from "../../database/repositories/Holds/HoldsRepository.js";
+import { hasRestriction } from "../../database/repositories/Restrictions/RestrictionsRepository.js";
 import { createUnassocaitedAuditLog } from "../../database/repositories/AuditLogs/AuditLogRepository.js";
 import { GraphQLError } from "graphql";
 import { getEquipmentByID, hasTrainingModules } from "../../database/repositories/Equipment/EquipmentRepository.js";
@@ -319,6 +321,13 @@ const ToolItemResolver = {
         const orig = await getToolItemInstanceByID(args.instanceID);
         if (!orig) throw new GraphQLError("Type does not exist");
         const origType = await getToolItemTypeByID(orig.typeID);
+        if (await hasActiveHolds(args.userID)) {
+          throw new GraphQLError("Borrower has an active hold");
+        }
+        const typeRoom = origType?.defaultLocationRoomID ? await getRoomByID(origType.defaultLocationRoomID) : null;
+        if (typeRoom?.makerspaceID && await hasRestriction(args.userID, typeRoom.makerspaceID)) {
+          throw new GraphQLError("Borrower has an active restriction in this makerspace");
+        }
         if (origType?.equipmentID) {
           const equipment = await getEquipmentByID(origType.equipmentID);
           if (equipment) {
