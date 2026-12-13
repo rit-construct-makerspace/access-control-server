@@ -1,5 +1,6 @@
-import { Accordion, AccordionDetails, AccordionSummary, Button, Card, CardContent, IconButton, Link, Typography } from "@mui/material";
-import { ModuleStatus } from "../../common/TrainingModuleUtils";
+import { Accordion, AccordionDetails, AccordionSummary, Button, Card, CardContent, IconButton, Typography } from "@mui/material";
+import { ModuleStatus, isIncompleteStatus } from "../../common/TrainingModuleUtils";
+import ModuleStatusRow from "../../common/ModuleStatusRow";
 import { Box, Stack } from "@mui/system";
 import { isManagerFor } from "../../common/PrivilegeUtils";
 import EditIcon from "@mui/icons-material/Edit";
@@ -14,6 +15,25 @@ import CurrentHours from "../../common/CurrentHours";
 import { useState } from "react";
 import { useIsMobile } from "../../common/IsMobileProvider";
 
+const headerClosedKey = (id: string | number) => `makerspaceHeaderClosed:${id}`;
+
+function readHeaderClosed(id: string | number): boolean {
+  try {
+    return localStorage.getItem(headerClosedKey(id)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeHeaderClosed(id: string | number, closed: boolean) {
+  try {
+    if (closed) localStorage.setItem(headerClosedKey(id), "1");
+    else localStorage.removeItem(headerClosedKey(id));
+  } catch {
+    // storage unavailable; preference just isn't remembered
+  }
+}
+
 function HoursCard(hours: MakerspaceHours[], isMobile: boolean) {
   return (
     <Card sx={{ width: isMobile ? "100%" : "30%", height: "auto" }}>
@@ -27,7 +47,7 @@ function HoursCard(hours: MakerspaceHours[], isMobile: boolean) {
   );
 }
 
-function AboutCard({ location, description, docsLink }: FullMakerspace, isMobile: boolean) {
+function AboutCard({ description }: FullMakerspace, isMobile: boolean) {
   return (
     <Card sx={{ width: isMobile ? "100%" : "70%", height: "auto" }}>
       <CardContent>
@@ -35,10 +55,6 @@ function AboutCard({ location, description, docsLink }: FullMakerspace, isMobile
           About
         </Typography>
         <ThemedMarkdown>{description}</ThemedMarkdown>
-        <Typography variant="body1" color="textSecondary">
-          Visit Us: {location}
-        </Typography>
-        See the <Link href={docsLink}>Docs Page</Link> for more information
       </CardContent>
     </Card>
   );
@@ -47,6 +63,24 @@ function AboutCard({ location, description, docsLink }: FullMakerspace, isMobile
 export interface ExpandableHeaderProps {
   makerspace: FullMakerspace;
   makerspaceTrainings: ModuleStatus[];
+  staffTrainings?: ModuleStatus[];
+}
+
+function StaffTrainingsCard(staffTrainings: ModuleStatus[]) {
+  return (
+    <Card sx={{ width: "100%", height: "auto" }}>
+      <CardContent>
+        <Typography variant="h6" textAlign={"center"}>
+          Staff Trainings
+        </Typography>
+        <Stack>
+          {staffTrainings.map((ms) => (
+            <ModuleStatusRow key={ms.moduleID} ms={ms} />
+          ))}
+        </Stack>
+      </CardContent>
+    </Card>
+  );
 }
 
 function TitleRow(
@@ -122,17 +156,19 @@ function TitleRow(
   );
 }
 
-export default function ExpandableHeader({ makerspace, makerspaceTrainings }: ExpandableHeaderProps) {
+export default function ExpandableHeader({ makerspace, makerspaceTrainings, staffTrainings = [] }: ExpandableHeaderProps) {
   const user = useCurrentUser();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
 
   const [searchParams, setSearchParams] = useSearchParams()
-  const startOpen = searchParams.get("o") == "1"
+  const hasIncompleteStaffTrainings = staffTrainings.some(isIncompleteStatus);
+  const openParam = searchParams.get("o");
+  const startOpen = openParam == null ? hasIncompleteStaffTrainings || !readHeaderClosed(makerspace.id) : openParam == "1";
   const [expanded, setExpanded] = useState<boolean>(user.visitor || startOpen);
 
   return (
-    <Accordion expanded={expanded} sx={{ border: "none" }} elevation={0} onChange={() => {setExpanded(!expanded); setSearchParams({"o":(!expanded)  ? "1" : "0"})}}>
+    <Accordion expanded={expanded} sx={{ border: "none" }} elevation={0} onChange={() => { setExpanded(!expanded); writeHeaderClosed(makerspace.id, expanded); setSearchParams({"o":(!expanded)  ? "1" : "0"})}}>
       <AccordionSummary>
         {TitleRow(
           navigate,
@@ -146,11 +182,12 @@ export default function ExpandableHeader({ makerspace, makerspaceTrainings }: Ex
       </AccordionSummary>
 
       <AccordionDetails>
-        {makerspaceTrainings.length > 0 && (
-          <Stack direction={isMobile ? "column" : "row"} spacing={isMobile ? 2 : 5} justifyContent="space-around" flexGrow={0}>
-            {AboutCard(makerspace, isMobile)}
-            {HoursCard(makerspace.hours, isMobile)}
-          </Stack>
+        <Stack direction={isMobile ? "column" : "row"} spacing={isMobile ? 2 : 5} justifyContent="space-around" flexGrow={0}>
+          {AboutCard(makerspace, isMobile)}
+          {HoursCard(makerspace.hours, isMobile)}
+        </Stack>
+        {staffTrainings.length > 0 && (
+          <Box marginTop={2}>{StaffTrainingsCard(staffTrainings)}</Box>
         )}
       </AccordionDetails>
     </Accordion>
