@@ -9,7 +9,7 @@ export async function up(knex: Knex): Promise<void> {
 
   if (!(await knex.schema.hasTable("StaffModulesForMakerspaces"))) {
     await knex.schema.createTable("StaffModulesForMakerspaces", (t) => {
-      t.integer("makerspaceID").references("id").inTable("Zones").notNullable()
+      t.integer("makerspaceID").references("id").inTable("Makerspaces").notNullable()
         .onUpdate("CASCADE")
         .onDelete("CASCADE");
       t.integer("moduleID").references("id").inTable("TrainingModule").notNullable()
