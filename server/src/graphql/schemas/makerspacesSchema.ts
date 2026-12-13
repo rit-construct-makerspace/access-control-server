@@ -55,6 +55,7 @@ export const MakerspacesTypeDefs = gql`
     deleteMakerspace(id: ID!): Makerspace
     addMakerspace(name: String!): Makerspace
     archiveMakerspace(id: ID!): Makerspace
+    reorderMakerspaces(ids: [ID!]!): [Makerspace]
     updateMakerspace(id: ID!, newMakerspace: MakerspaceInput): Makerspace
     addTrainingToMakerspace(makerspaceID: ID!, moduleID: ID!): [TrainingModule]
     removeTrainingFromMakerspace(makerspaceID: ID!, moduleID: ID!): [TrainingModule]

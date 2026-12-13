@@ -75,9 +75,7 @@ export function Dashboard() {
         render={(data) => {
           const makerspaces: MakerspaceWithHours[] = data.makerspaces;
           const filteredSpaces: MakerspaceWithHours[] = makerspaces.filter((_makerspace: MakerspaceWithHours) => true); // TODO: grab the 'archieved' field from the db and check it (more logic than that required)
-          const sortedSpaces = filteredSpaces.sort((a: MakerspaceWithHours, b: MakerspaceWithHours) =>
-            a.name.toLowerCase().localeCompare(b.name.toLowerCase())
-          );
+          const sortedSpaces = filteredSpaces; // order is set explicitly on the server
 
           return (
             <Grid

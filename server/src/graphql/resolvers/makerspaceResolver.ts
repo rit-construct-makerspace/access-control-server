@@ -1,5 +1,5 @@
 import { ApolloContext } from "../../context.js";
-import { addTrainingToMakerspace, archiveMakerspace, createMakerspace, deleteMakerspace, getMakerspaceByID, getMakerspaces, getTrainingsByMakerspace, getValidStaff, removeTrainingFromMakerspace, updateMakerspace } from "../../database/repositories/Makerspaces/MakerspaceRespository.js";
+import { addTrainingToMakerspace, reorderMakerspaces, archiveMakerspace, createMakerspace, deleteMakerspace, getMakerspaceByID, getMakerspaces, getTrainingsByMakerspace, getValidStaff, removeTrainingFromMakerspace, updateMakerspace } from "../../database/repositories/Makerspaces/MakerspaceRespository.js";
 import { MakerspaceRow } from "../../database/knex/tables.js";
 import { getRoomsByMakerspace } from "../../database/repositories/Rooms/RoomRepository.js";
 import { MakerspaceInput } from "../schemas/makerspacesSchema.js";
@@ -173,6 +173,14 @@ const MakerspacesResolver = {
       { isManagerFor }: ApolloContext
     ) => isManagerFor(args.makerspaceID, async () => {
       return await removeTrainingFromMakerspace(args.makerspaceID, args.moduleID);
+    }),
+
+    reorderMakerspaces: async (
+      _parent: any,
+      args: { ids: (string | number)[] },
+      { isAdmin }: ApolloContext
+    ) => isAdmin(async () => {
+      return await reorderMakerspaces(args.ids.map(Number));
     }),
 
     archiveMakerspace: async (

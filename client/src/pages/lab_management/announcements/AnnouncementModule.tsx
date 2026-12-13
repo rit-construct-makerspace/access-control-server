@@ -1,14 +1,19 @@
 import { CardActionArea, IconButton, Stack, Typography } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import CreateIcon from "@mui/icons-material/Create";
+import ReorderButtons from "../../../common/ReorderButtons";
 
 
 interface AnnouncementModuleProps {
   id: number;
   title: string;
+  index: number;
+  count: number;
+  reorderDisabled?: boolean;
+  onMove: (fromIndex: number, toIndex: number) => void;
 }
 
-export default function AnnouncementModule({ id, title }: AnnouncementModuleProps) {
+export default function AnnouncementModule({ id, title, index, count, reorderDisabled, onMove }: AnnouncementModuleProps) {
   const navigate = useNavigate();
 
   return (
@@ -31,6 +36,7 @@ export default function AnnouncementModule({ id, title }: AnnouncementModuleProp
         >
           {title}
         </Typography>
+        <ReorderButtons index={index} count={count} disabled={reorderDisabled} onMove={onMove} />
       </Stack>
     </CardActionArea>
   );
