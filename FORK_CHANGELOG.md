@@ -88,7 +88,7 @@ Most are guarded (`hasTable`/`hasColumn`), so re-runs are safe.
 1. **Back up the database** first. Run migrations (`knex migrate:latest`); all 23 are additive/rename except below.
 2. **Users.ritUsername → username (renamed), Organizations.username → email (renamed)**, new `Users.email` backfilled as `<username>@rit.edu` (or the username if it already has `@`). `Users.username` becomes nullable. Any external SQL, reports, or integrations referencing `ritUsername` break. Down-migration for nullability is intentionally a no-op.
    - Verify backfilled emails are right for non-`@rit.edu` users (alumni, external orgs) before enabling emails.
-3. **S3 uploads are not migrated.** Existing images (makerspace/equipment/tool/ticket/theme images, quiz images) were referenced by filename under `VITE_CDN_URL + "user-uploads/"`; the fork serves from `/api/uploads/:id`. Either (a) write a one-time script to download S3 objects into `UploadedFiles` and rewrite stored URLs, or (b) re-upload. Until then, old images will 404. Drop `VITE_CDN_URL` and AWS creds only after that.
+3. **S3 uploads are not migrated automatically.** Existing images (makerspace/equipment/tool/ticket/theme images, quiz images) were referenced by filename under `VITE_CDN_URL + "user-uploads/"`; the fork serves from `/api/uploads/:id`. Run the one-time import script (`aws s3 sync s3://make-static/user-uploads ./user-uploads`, then `npx tsx server/scripts/importLegacyUploads.ts ./user-uploads`; files keep their name as id, re-running is safe), or re-upload. Training image embeds saved with a full CDN URL must be edited by hand. Until then, old images will 404. Drop `VITE_CDN_URL` and AWS creds only after that.
 4. **Migration ordering**: `20260501120000_tool_item_type_equipment_col` sorts *before* upstream's already-applied migrations (latest upstream is `20260813161943`). Knex will fail with "migration directory is corrupt" unless `disableMigrationsListValidation: true` is set, or the file is renamed to a later timestamp. Check knexfile/run before deploying. Also some fork migrations are timestamped as future dates (`202612141…`–`202612271…`); new upstream migrations dated earlier than these would hit the same issue.
 5. **Atrium integration is an optional submodule**: the private `atrium-integration` submodule is kept at its original path. Code now goes through a facade (`integrations/atrium.ts`) that uses the in-tree mock by default. Deployments that use real Atrium must set `ATRIUM_PROVIDER=real` and init the submodule (`git submodule update --init server/src/integrations/atrium-integration`); the server errors clearly if it's missing. CI only fetches the submodule when `ATRIUM_INTEGRATION_ACCESS_SSH_KEY` is set.
 6. **Express session column** widened to `text` (migration handles it).
@@ -109,7 +109,7 @@ Most are guarded (`hasTable`/`hasColumn`), so re-runs are safe.
 ### Suggested rollout
 1. Snapshot DB; deploy to staging with a copy of prod data.
 2. Resolve knex ordering (item 4), run migrations, verify user/org email backfill.
-3. Migrate S3 images → `UploadedFiles`.
+3. Migrate S3 images → `UploadedFiles` (`server/scripts/importLegacyUploads.ts`).
 4. Set env vars; configure Branding, email templates, sign-up form.
 5. Run `npm test`, smoke-test login (SAML), shifts, reservations, uploads.
 6. Deploy; remove `VITE_CDN_URL`/AWS config.
