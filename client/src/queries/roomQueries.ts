@@ -79,6 +79,7 @@ export const GET_ROOM = gql`
         }
         numAvailable
         numInUse
+        isLoanerTool
         byReservationOnly
       }
       trainingModules {

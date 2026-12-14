@@ -1,10 +1,23 @@
+import { getPlaceholderImage } from "./BrandingProvider";
+
 /**
- * Makes a url for a CDN image
- * @param image the name of the image file to be used, usually stored in the db as imageurl
- * @param path folder that the image resides in
- * @returns the entire url for the requested image as a string 
+ * Makes the url for a file uploaded through FileUploadButton (stored in the database)
+ * @param image the id of the uploaded file, usually stored in the db as imageUrl. Full urls pass through unchanged
+ * @returns the entire url for the requested file, or the placeholder image if there is none
  */
-export function makeCDNLink(image: string|undefined|null, path= ""){
-    const result = import.meta.env.VITE_CDN_URL + path + image
-    return (image && image !== "") ? result : import.meta.env.BASE_URL + "/shed_acronym_vert.jpg"
+export function makeCDNLink(image: string|undefined|null){
+    if (!image || image === "") {
+        return getPlaceholderImage();
+    }
+    if (/^(https?:)?\/\//.test(image) || image.startsWith("/")) {
+        return image;
+    }
+    return import.meta.env.VITE_ORIGIN + "/api/uploads/" + image;
+}
+
+/**
+ * Site-relative link to an uploaded file, for content (like trainings) that stores a link rather than an id
+ */
+export function uploadedFileLink(id: string){
+    return "/api/uploads/" + id;
 }

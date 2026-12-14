@@ -1,57 +1,22 @@
 import { knex } from "./database/knex/index.js";
-import { listObjects } from "./integrations/aws/s3.js"
-import { send_generic_email } from "./integrations/email/email.js";
+import { deleteUnusedFiles } from "./database/repositories/Files/FileRepository.js";
 import { notifyNewMaintenanceTicket } from "./integrations/slack/slack.js";
 import { CoreActions } from "./database/models/api/ACSFormats.js";
 import { ACSOrchestrator } from "./database/models/api/ACSOrchestrator.js";
 import { createUnassocaitedAuditLog } from "./database/repositories/AuditLogs/AuditLogRepository.js";
+import { generateDueChecklistRuns } from "./database/repositories/Checklists/ChecklistRepository.js";
 import { advanceCalendarIntervalTickets, advanceUsageIntervalTickets  } from "./database/repositories/Equipment/MaintenanceTicketRepository.js";
 
 /**
- * If you use the CDN to store user-uploads, make sure you update this query so it knows that those images are in use
+ * Deletes uploaded files that nothing references. If you store a file id somewhere new,
+ * update deleteUnusedFiles so it knows those files are in use.
  */
 export async function purge_images(): Promise<void> {
-	// This is so embarassing, S3 configuration is a terrible test that we absolutely failed
 	try {
-		const inUseImages = await knex.raw(`
-	    with images(id) as (
-		    with entries(item) as (
-		    	select  json_array_elements("quiz"::json) as item from "TrainingModule" tm 
-		    ) select replace(cast(item::json->'text' as text), '"', '') as image from entries where cast(item::json->'type' as text) = '"IMAGE_EMBED"'
-		    union
-		    select z."imageUrl" as image from "Makerspaces" z 
-		    union 
-		    select e."imageUrl" as image from "Equipment" e 
-		    union 
-		    select i."image" as image from "InventoryItem" i
-		    union 
-		    select t."imageUrl" as image from "ToolItemTypes" t
-	    ) select id from images where id is not null and length(id) > 0`);
-		const inUseArr = inUseImages?.rows?.map((o: { id: string }) => o.id);
-
-		const inUse = new Set(inUseArr);
-		const storedArr = await listObjects("user-uploads");
-		if (!storedArr) {
-			console.error("Couldn't list user-uploads to prune");
-			return;
+		const deleted = await deleteUnusedFiles();
+		if (deleted > 0) {
+			console.log(`Deleted ${deleted} unused uploaded files`);
 		}
-
-		// All that is stored minus all that are in use
-		const toDelete = storedArr.filter(key => !inUse.has(key));
-		const msg = `Please Delete ${toDelete.length} unused objects in the user-uploads/ folder:\n- ${toDelete.join("\n- ")}`;
-
-		if (!process.env.AWS_DELETER_EMAIL) {
-			console.log("NO MANAGEMENT RECEIPIENT, TELL SOMEONE THE FOLLOWING\n", msg)
-			return;
-		}
-
-		await send_generic_email({
-			fromAccount: "management",
-			to: [process.env.AWS_DELETER_EMAIL],
-			htmlContent: `<pre>${msg}</pre>`,
-			textContent: msg,
-			subject: "You need to delete some images"
-		})
 	} catch (e) {
 		console.error("Could not purge images: ", e);
 	}
@@ -81,6 +46,18 @@ export async function advanceTimeTickets(): Promise<void> {
 
 	} catch (e) {
 		console.error("Could not advance time-based maintenance tickets: ", e);
+	}
+}
+
+/** Creates opening / closing checklists whose appear-time (1 hour before opening / closing) has arrived */
+export async function generateChecklistRuns(): Promise<void> {
+	try {
+		const created = await generateDueChecklistRuns();
+		if (created.length > 0) {
+			console.log(`Generated ${created.length} checklist(s)`);
+		}
+	} catch (e) {
+		console.error("Could not generate checklists: ", e);
 	}
 }
 

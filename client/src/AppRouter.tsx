@@ -12,8 +12,14 @@ import HelpPage from "./pages/maker/signup/HelpPage";
 import SignupPage from "./pages/maker/signup/SignupPage";
 import MakerspacePage from "./pages/makerspace_page/MakerspacePage";
 import AnnouncementsDisplay from "./pages/signage/AnnouncementsDisplay";
+import CardsDisplay from "./pages/signage/CardsDisplay";
+import HomeCardsPage from "./pages/lab_management/cards/HomeCardsPage";
+import ChecklistsPage from "./pages/checklists/ChecklistsPage";
+import ManageChecklistsPage from "./pages/checklists/ManageChecklistsPage";
 import EventsDisplay from "./pages/signage/EventsDisplay";
 import HoursDisplay from "./pages/signage/HoursDisplay";
+import OnShiftDisplay from "./pages/signage/OnShiftDisplay";
+import ManagerShiftsDisplay from "./pages/signage/ManagerShiftsDisplay";
 import TopNav from "./top_nav/TopNav";
 import QuizPage from "./pages/maker/take_quiz/QuizPage";
 import QuizResults from "./pages/maker/take_quiz/QuizResults";
@@ -36,6 +42,7 @@ import CurrencyPage from "./pages/lab_management/currency/CurrencyPage";
 import ManageRoomPage from "./pages/makerspace_page/MonitorRoomPage";
 import ManageEquipmentPage from "./pages/makerspace_page/equipment_pages/ManageEquipmentPage";
 import ReservationRequestPage from "./pages/makerspace_page/reservation_pages/ReservationRequestPage";
+import ShiftsPage from "./pages/makerspace_page/shifts/ShiftsPage";
 import ManageReservationsPage from "./pages/makerspace_page/reservation_pages/ManageReservationsPage";
 import MaintenancePage from "./pages/makerspace_page/maintenance_pages/MaintenancePage";
 import { Box } from "@mui/material";
@@ -49,6 +56,9 @@ import LinkManagementAdminPage from "./pages/site-settings/LinkManagementAdminPa
 import AdminHistoryPage from "./pages/site-settings/AdminHistoryPage";
 import ThemeManagementPage from "./pages/site-settings/ThemeManagementPage";
 import NewThemePage from "./pages/site-settings/NewThemePage";
+import BrandingPage from "./pages/site-settings/BrandingPage";
+import EmailTemplatesPage from "./pages/site-settings/EmailTemplatesPage";
+import SignupFormPage from "./pages/site-settings/SignupFormPage";
 import ManageThemePage from "./pages/site-settings/ManageThemePage";
 import EquipmentUserInfo from "./pages/makerspace_page/equipment_pages/EquipmentUserInfo";
 
@@ -122,8 +132,18 @@ export const routes = [
         path: "/display",
         children: [
           { path: "/display/announcements", element: <AnnouncementsDisplay /> },
+          { path: "/display/cards", element: <CardsDisplay /> },
           { path: "/display/hours/:makerspaceID", element: <HoursDisplay /> },
           { path: "/display/events", element: <EventsDisplay /> },
+          { path: "/display/onshift/:makerspaceID", element: <OnShiftDisplay /> },
+          /* Internal, managers only (the server enforces it) */
+          {
+            element: <AuthedRoute />,
+            children: [
+              { path: "/display/shifts", element: <ManagerShiftsDisplay /> },
+              { path: "/display/shifts/:makerspaceID", element: <ManagerShiftsDisplay /> },
+            ],
+          },
         ],
       },
       /* END STATIC DISPLAYS */
@@ -145,6 +165,7 @@ export const routes = [
             children: [
               { path: "/user/trainings", element: <UserTraingingsPage /> },
               { path: "/user/settings", element: <UserSettingsPage /> },
+              { path: "/checklists", element: <ChecklistsPage /> },
 
               { path: "/makerspace/:makerspaceID/reserve/:equipmentID", element: <ReservationRequestPage /> },
 
@@ -184,6 +205,7 @@ export const routes = [
                           { path: "/makerspace/:makerspaceID/organizations", element: <OrganizationsPage /> },
                           { path: "/makerspace/:makerspaceID/maintenance", element: <MaintenancePage /> },
                           { path: "/makerspace/:makerspaceID/reservations", element: <ManageReservationsPage /> },
+                          { path: "/makerspace/:makerspaceID/shifts", element: <ShiftsPage /> },
 
                           /* Routes for manager + higher */
                           {
@@ -193,6 +215,7 @@ export const routes = [
                               { path: "/makerspace/:makerspaceID/edit/room/:roomID", element: <ManageRoomPage /> },
                               { path: "/makerspace/:makerspaceID/currency", element: <CurrencyPage /> },
 
+                              { path: "/makerspace/:makerspaceID/checklists", element: <ManageChecklistsPage /> },
                               { path: "/makerspace/:makerspaceID/devices", element: <DevicesPage /> },
                               { path: "/makerspace/:makerspaceID/devices/new", element: <NewDevicePage /> },
                             ],
@@ -215,10 +238,15 @@ export const routes = [
                     { path: "/admin/announcements", element: <AnnouncementsPage /> },
                     { path: "/admin/announcements/:id", element: <EditAnnouncement /> },
                     { path: "/admin/announcements/new", element: <NewAnnouncementPage /> },
+                    { path: "/admin/cards", element: <HomeCardsPage /> },
 
                     { path: "/admin/themes", element: <ThemeManagementPage /> },
                     { path: "/admin/themes/new", element: <NewThemePage /> },
                     { path: "/admin/themes/:themeKey", element: <ManageThemePage /> },
+                    { path: "/admin/branding", element: <BrandingPage /> },
+                    { path: "/admin/email-templates", element: <EmailTemplatesPage /> },
+                    { path: "/admin/signup-form", element: <SignupFormPage /> },
+                    { path: "/admin/signup-form/preview", element: <SignupPage preview /> },
 
                     { path: "/admin/inventory", element: <AdminInventoryPage /> },
                     { path: "/admin/makerspaces", element: <ManageMakerspacesAdminPage /> },

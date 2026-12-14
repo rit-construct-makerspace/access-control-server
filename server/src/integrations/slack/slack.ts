@@ -1,5 +1,6 @@
 import { ChatPostMessageArguments, WebClient } from "@slack/web-api";
 import { EquipmentRow, MaintenanceTicketRow, MakerspaceRow, ReservationRow, UserRow } from "../../database/knex/tables.js";
+import { formatReservationAnswers, ReservationAnswer } from "../../reservations/reservationForm.js";
 import * as EquipmentInstanceRepo from "../../database/repositories/Equipment/EquipmentInstancesRepository.js";
 import * as EquipmentRepo from "../../database/repositories/Equipment/EquipmentRepository.js";
 import * as RoomRepo from "../../database/repositories/Rooms/RoomRepository.js";
@@ -19,7 +20,13 @@ async function sendSlackMessage(message: ChatPostMessageArguments) {
     return; // Send messages to the void if slack not configured
   }
 
-  return await web.chat.postMessage(message);
+  // Notifications are best-effort: a Slack failure must never crash the server or fail the caller
+  try {
+    return await web.chat.postMessage(message);
+  } catch (error) {
+    console.error("Failed to send Slack message:", error);
+    return;
+  }
 }
 
 export async function notifyToolItemMarked(uniqueIdentifier: string, makerspaceID: number, instanceID: number, typeID: number, newStatusOrCondition: string) {
@@ -85,25 +92,31 @@ export async function notifyNewMaintenanceTicket(ticket: MaintenanceTicketRow) {
   });
 }
 
-export async function notifyReservationRequest(reservation: ReservationRow, equipment: EquipmentRow, makerspaceID: Number, creator: UserRow) {
-  return await sendSlackMessage({
-    text: `Reservation requested for <${process.env.VITE_URL}/makerspace/${makerspaceID}/reservations|${equipment.name}> at ${format(new Date(Number(reservation.start)), "dd/MM/yyyy hh:mm")} from ${creator.firstName} ${creator.lastName} (${creator.ritUsername})`,
-    blocks: [
+export async function notifyReservationRequest(reservation: ReservationRow, equipment: EquipmentRow, makerspaceID: Number, creator: UserRow, answers: ReservationAnswer[] = []) {
+  const blocks: any[] = [
       {
         type: "section",
         text: {
           type: "mrkdwn",
-          text: `Reservation requested for <${process.env.VITE_URL}/makerspace/${makerspaceID}/reservations|${equipment.name}> at ${format(new Date(Number(reservation.start)), "dd/MM/yyyy hh:mm")} from ${creator.firstName} ${creator.lastName} (${creator.ritUsername})`,
+          text: `Reservation requested for <${process.env.VITE_URL}/makerspace/${makerspaceID}/reservations|${equipment.name}> at ${format(new Date(Number(reservation.start)), "dd/MM/yyyy hh:mm")} from ${creator.firstName} ${creator.lastName} (${creator.username})`,
         }
       },
-      {
-        "type": "section",
-        "text": {
-          "type": "mrkdwn",
-          "text": `> ${reservation.description}`
-        }
-      },
-    ],
+  ];
+  if (reservation.description) {
+    blocks.push({
+      type: "section",
+      text: { type: "mrkdwn", text: `> ${reservation.description}` }
+    });
+  }
+  if (answers.length > 0) {
+    blocks.push({
+      type: "section",
+      text: { type: "mrkdwn", text: formatReservationAnswers(answers) }
+    });
+  }
+  return await sendSlackMessage({
+    text: `Reservation requested for <${process.env.VITE_URL}/makerspace/${makerspaceID}/reservations|${equipment.name}> at ${format(new Date(Number(reservation.start)), "dd/MM/yyyy hh:mm")} from ${creator.firstName} ${creator.lastName} (${creator.username})`,
+    blocks,
     channel: conversationId,
   });
 }

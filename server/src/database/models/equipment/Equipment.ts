@@ -20,6 +20,9 @@ export class Equipment implements EquipmentRow {
   schedulable: boolean;
   signOffUrl: string;
   subName: string;
+  reservationForm: string;
+  reservationLeadDays: number;
+  reservationAutoApprove: boolean;
 
   constructor(row: EquipmentRow) {
     this.id = row.id;
@@ -38,6 +41,9 @@ export class Equipment implements EquipmentRow {
     this.schedulable = row.schedulable;
     this.signOffUrl = row.signOffUrl;
     this.subName = row.subName;
+    this.reservationForm = row.reservationForm;
+    this.reservationLeadDays = row.reservationLeadDays;
+    this.reservationAutoApprove = row.reservationAutoApprove;
   }
 
   async hasAccess(user: User): Promise<{ hasAccess: boolean, reason: AccessAttemptReason }> {

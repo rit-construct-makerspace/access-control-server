@@ -25,10 +25,11 @@ import { createLedger } from "./database/repositories/Store/InventoryLedgerRepos
 import { getMakerspaceHoursNextWeek } from "./database/repositories/Makerspaces/MakerspaceHoursRepository.js";
 import { getPassedTrainingsDaysAgo as getExpiringPassedTrainingsDaysAgo, purgeExpiredPassedModules } from "./database/repositories/Training/PassedRepository.js";
 import * as Emailer from "./integrations/email/email.js"
-import { pingAtrium } from "./integrations/atrium-integration/atrium.js";
-import * as S3 from "./integrations/aws/s3.js"
+import { pingAtrium } from "./integrations/atrium.js";
+import { detectContentType, FILE_ID_PATTERN, getFile, MAX_UPLOAD_BYTES, storeFile } from "./database/repositories/Files/FileRepository.js";
+import { MAX_PROFILE_PICTURE_BYTES, validateProfilePicture } from "./files/fileTypes.js";
 import { isStaff } from "./privilege.js";
-import { advanceTimeTickets, deletePastSpecialHours, purge_images, scheduledRestartAllCores } from "./periodicActions.js";
+import { advanceTimeTickets, generateChecklistRuns, deletePastSpecialHours, purge_images, scheduledRestartAllCores } from "./periodicActions.js";
 import { getCustomUrl } from "./database/repositories/Links/customUrlRepository.js";
 import { InventoryItemRow } from "./database/knex/tables.js";
 import * as API from "./api/api.js";
@@ -43,6 +44,7 @@ import fs from "node:fs";
 import { ViteDevServer } from "vite";
 import { SiteSettings } from "./database/models/site_settings/SiteSettings.js";
 import * as ThemeRepo from "./database/repositories/SiteSettings/ThemesRepository.js";
+import { getSiteBranding } from "./database/repositories/SiteSettings/SiteBrandingRepository.js";
 import { createHash } from 'node:crypto';
 
 const require = createRequire(import.meta.url);
@@ -116,7 +118,11 @@ async function startServer() {
      * Use the SAML configuration, but use insecure dev cookie handling
      */
     console.log("staging active");
-    setupSamlAuth(app);
+    if (process.env.AUTH_PROVIDER === "google") {
+      setupAuth(app);
+    } else {
+      setupSamlAuth(app);
+    }
   } else if (process.env.NODE_ENV === "production") {
     /**
      * mode: PRODUCTION
@@ -185,11 +191,28 @@ async function startServer() {
           muiThemeOptions: row.muiThemeOptions,
           logo: row.logo,
           default: row.default
-        }))
+        })),
+        branding: await getSiteBranding()
       };
 
-      const settingsScript = `<script>window.__SITE_SETTINGS__ = ${JSON.stringify(siteSettings)}</script>`;
-      const processedTemplate = template.replace('<!--SCRIPT_REPLACE-->', settingsScript);
+      // The ID is interpolated into a script, so only accept safe measurement ID characters
+      const analyticsId = /^[A-Za-z0-9_-]+$/.test(siteSettings.branding.analyticsId) ? siteSettings.branding.analyticsId : "";
+      const analyticsScript = analyticsId === "" ? "" : `
+  <script async src="https://www.googletagmanager.com/gtag/js?id=${analyticsId}"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', '${analyticsId}');
+  </script>`;
+      const settingsScript = `<script>window.__SITE_SETTINGS__ = ${JSON.stringify(siteSettings)}</script>${analyticsScript}`;
+      // Only http(s) or site-relative URLs without characters that could break out of the attribute
+      const faviconUrl = siteSettings.branding.faviconUrl;
+      const validFavicon = /^(https?:\/\/|\/(?!\/))[^\s"'<>]+$/i.test(faviconUrl);
+      let processedTemplate = template.replace('<!--SCRIPT_REPLACE-->', settingsScript);
+      if (validFavicon) {
+        processedTemplate = processedTemplate.replace(/<link rel="icon"[^>]*>/, `<link rel="icon" href="${faviconUrl}" />`);
+      }
 
       const [htmlStart, htmlEnd] = processedTemplate.split('<!--ROOT_REPLACE-->');
       const head = htmlStart + '<div id="root">';
@@ -267,7 +290,7 @@ async function startServer() {
 
       const certString = await response.text();
       // normalize \r\n to \n
-      setReaderCertCA(certString.replace(/\r/g, ""));
+      await setReaderCertCA(certString.replace(/\r/g, ""));
       console.log("Successfully updated root cert. New cert ends in ", certString.substring(certString.length - 50, certString.length - 27))
       lastCertUpdateTime = new Date()
     } catch (error) {
@@ -287,6 +310,7 @@ async function startServer() {
 
     const device = await getDeviceBySN(SN);
     if (device == null) {
+      console.error(`rootCA: no device with SN ${SN}`);
       return res.status(404).send();
     }
 
@@ -298,6 +322,7 @@ async function startServer() {
 
     const certca = (await getReaderCertCA())?.value;
     if (certca == null) {
+      console.error("rootCA: no root cert stored yet");
       return res.status(404).send();
     }
     const textForSha = `${device.SN}:${await device.generateKey()}:${certca}`
@@ -533,26 +558,76 @@ async function startServer() {
    * File Uploads
    */
 
-  app.post("/api/uploads/web-content", express.raw({ type: "application/octet-stream", limit: 8 * 1024 * 1024 }), async function (req, res) {
+  app.post("/api/uploads/web-content", express.raw({ type: "application/octet-stream", limit: MAX_UPLOAD_BYTES }), async function (req, res) {
     if (!req.user || !isStaff(determineUser(req.user))) {
       return res.status(401).send("Only staff or higher may upload files");
     }
 
     const file: Buffer = req.body;
 
-    if (!file || file.length < 0) {
+    if (!Buffer.isBuffer(file) || file.length === 0) {
       return res.status(400).send("File not found");
     }
 
-    const new_name = (new Date()).valueOf().toString();
-
-    try {
-      await S3.putObject("user-uploads", new_name, file);
-    } catch (e) {
-      return res.status(400).send(e);
+    const contentType = detectContentType(file);
+    if (!contentType) {
+      return res.status(415).send("Only PNG, JPEG, GIF, WebP and PDF files may be uploaded");
     }
 
-    return res.status(201).contentType("application/text").send(new_name);
+    try {
+      const id = await storeFile(file, contentType);
+      return res.status(201).contentType("application/text").send(id);
+    } catch (e) {
+      console.error("Could not store upload: ", e);
+      return res.status(500).send("Could not store file");
+    }
+  });
+
+  /**
+   * Profile pictures: images only, smaller size cap. The returned id is then attached with the setUserProfilePicture mutation.
+   */
+  app.post("/api/uploads/profile-picture", express.raw({ type: "application/octet-stream", limit: MAX_PROFILE_PICTURE_BYTES }), async function (req, res) {
+    if (!req.user || !isStaff(determineUser(req.user))) {
+      return res.status(401).send("Only staff or higher may upload profile pictures");
+    }
+
+    const check = validateProfilePicture(req.body);
+    if (!check.ok) {
+      return res.status(check.status).send(check.message);
+    }
+
+    try {
+      const id = await storeFile(req.body, check.contentType);
+      return res.status(201).contentType("application/text").send(id);
+    } catch (e) {
+      console.error("Could not store profile picture: ", e);
+      return res.status(500).send("Could not store file");
+    }
+  });
+
+  // Files are public (like the CDN they replace); ids are unguessable and content never changes
+  app.get("/api/uploads/:id", async function (req, res) {
+    const id = req.params.id;
+    if (!FILE_ID_PATTERN.test(id)) {
+      return res.status(404).send();
+    }
+
+    try {
+      const file = await getFile(id);
+      if (!file) {
+        return res.status(404).send();
+      }
+
+      res.setHeader("Content-Type", file.contentType);
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+      res.setHeader("Content-Disposition", "inline");
+      return res.status(200).send(file.data);
+    } catch (e) {
+      console.error("Could not read file: ", e);
+      return res.status(500).send();
+    }
   });
 
 
@@ -633,6 +708,10 @@ async function startServer() {
     await scheduledRestartAllCores();
   });
 
+
+  // Checklists appear an hour before opening / closing, so check every 5 minutes
+  schedule.scheduleJob("0 */5 * * * *", generateChecklistRuns);
+  generateChecklistRuns();
 
   const server = new ApolloServer({
     schema,

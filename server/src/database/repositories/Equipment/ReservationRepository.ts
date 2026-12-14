@@ -1,8 +1,9 @@
 import { ReservationRow } from "../../knex/tables.js";
 import { knex } from "../../knex/index.js";
 
-export async function createReservation(userID: number, equipmentID: number, start: string, end: string, description?: string, approved?: boolean): Promise<ReservationRow> {
+export async function createReservation(userID: number, equipmentID: number, start: string, end: string, description?: string, approved?: boolean, answers?: string): Promise<ReservationRow> {
   return (await knex("Reservations").insert({
+    answers: answers ?? "[]",
     userID: userID,
     equipmentID: equipmentID,
     start: start,
@@ -10,6 +11,16 @@ export async function createReservation(userID: number, equipmentID: number, sta
     description: description ?? "",
     approved: approved
   }).returning("*"))[0];
+}
+
+/** Whether any reservation (pending or approved) for this equipment overlaps the given time range */
+export async function hasConflictingReservation(equipmentID: number, start: string, end: string): Promise<boolean> {
+  const conflict = await knex("Reservations")
+    .where({ equipmentID })
+    .andWhere("start", "<", end)
+    .andWhere("end", ">", start)
+    .first("id");
+  return conflict !== undefined;
 }
 
 export async function getReservationById(id: number): Promise<ReservationRow | undefined> {

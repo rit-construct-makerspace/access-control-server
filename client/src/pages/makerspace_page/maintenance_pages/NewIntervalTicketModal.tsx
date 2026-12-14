@@ -260,7 +260,7 @@ export default function NewIntervalTicketModal(props: NewTicketModalProps) {
         />
         {
           imageUrl
-            ? <StyledImg src={makeCDNLink(imageUrl, "user-uploads/")} />
+            ? <StyledImg src={makeCDNLink(imageUrl)} />
             : null
         }
         <Stack direction={"row"} justifyContent={"space-between"}>

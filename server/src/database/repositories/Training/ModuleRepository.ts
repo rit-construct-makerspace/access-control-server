@@ -16,6 +16,14 @@ export async function getModules(): Promise<TrainingModuleRow[]> {
 }
 
 /**
+ * IDs of every module assigned to some makerspace's staff trainings
+ */
+export async function getStaffTrainingModuleIDs(): Promise<number[]> {
+  const rows = await knex("StaffModulesForMakerspaces").distinct("moduleID");
+  return rows.map((r) => Number(r.moduleID));
+}
+
+/**
  * Fetch all Training Modules by archival status
  * @param archived archival status to filter by
  * @returns {TrainingModuleRow[]} filtered modules
@@ -91,6 +99,7 @@ export async function setModuleArchived(id: number, archived: boolean): Promise<
 
   await knex("ModulesForEquipment").delete().where({ moduleID: id });
   await knex("ModulesForMakerspaces").delete().where({ moduleID: id });
+  await knex("StaffModulesForMakerspaces").delete().where({ moduleID: id });
   await knex("ModulesForRooms").delete().where({ moduleID: id });
 
   if (updatedModules.length < 1) throw new EntityNotFound(`Training module #${id} not found`);

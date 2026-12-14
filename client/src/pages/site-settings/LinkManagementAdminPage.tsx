@@ -1,4 +1,5 @@
-import { Button, Card, Grid, Link, Stack, Typography } from "@mui/material";
+import { Button, Card, Divider, Grid, Link, Stack, Typography } from "@mui/material";
+import DisplayPageLinks from "./DisplayPageLinks";
 import RequestWrapper2 from "../../common/RequestWrapper2";
 import CreateCustomUrlModal from "./CreateCustomUrlModal";
 import DeleteCustomUrlModal from "./DeleteCustomUrlModal";
@@ -12,9 +13,11 @@ import QrCodeIcon from '@mui/icons-material/QrCode';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AddIcon from '@mui/icons-material/Add';
+import { siteBaseUrl, useBranding } from "../../common/BrandingProvider";
 
 
 export default function LinkManagementAdminPage() {
+  const branding = useBranding();
 
   const getCustomUrlsResult = useQuery(GET_ALL_CUSTOM_URLS);
 
@@ -38,7 +41,7 @@ export default function LinkManagementAdminPage() {
   }
 
   async function copyShortLink(link: string) {
-    await navigator.clipboard.writeText(`https://make.rit.edu/${link}`);
+    await navigator.clipboard.writeText(`${siteBaseUrl(branding.siteDomain)}/${link}`);
     toast.success("Link copied to clipboard");
   }
 
@@ -101,6 +104,8 @@ export default function LinkManagementAdminPage() {
         );
       }} />
 
+      <DisplayPageLinks />
+      <Divider />
       <DeleteCustomUrlModal open={deleteCustomUrlModal} onClose={() => setDeleteCustomUrlModal(false)} id={deleteUrl.id} shortUrl={deleteUrl.shortUrl} />
       <CreateCustomUrlModal open={createCustomUrlModal} onClose={() => setCreateCustomUrlModal(false)} />
       <UpdateCustomUrlModal open={updateCustomUrlModal} onClose={() => setUpdateCustomUrlModal(false)} id={updateUrl.id} shortUrl={updateUrl.shortUrl} longUrl={updateUrl.longUrl} />

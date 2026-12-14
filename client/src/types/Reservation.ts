@@ -6,6 +6,7 @@ export interface Reservation {
   start: string,
   end: string,
   description: string | null,
+  answers?: string | null,
   approved: boolean,
   equipment: Equipment,
   user: CurrentUser

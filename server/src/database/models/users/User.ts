@@ -16,7 +16,8 @@ export class User implements UserRow {
   expectedGraduation: string;
   college: string;
   setupComplete: boolean;
-  ritUsername: string;
+  username: string | null;
+  email: string | null;
   archived: boolean;
   cardTagID: string;
   notes: string;
@@ -25,6 +26,10 @@ export class User implements UserRow {
   accountID: number;
   atriumToken: string | null;
   forceArchive: boolean | null;
+  profilePictureID: string | null;
+  preferredName: string | null;
+  signupAnswers: Record<string, string>;
+  claimed: boolean;
 
   constructor(row: UserRow) {
     this.id = row.id;
@@ -35,7 +40,8 @@ export class User implements UserRow {
     this.expectedGraduation = row.expectedGraduation;
     this.college = row.college;
     this.setupComplete = row.setupComplete;
-    this.ritUsername = row.ritUsername;
+    this.username = row.username;
+    this.email = row.email;
     this.archived = row.archived;
     this.cardTagID = row.cardTagID;
     this.notes = row.notes;
@@ -44,6 +50,10 @@ export class User implements UserRow {
     this.accountID = row.accountID;
     this.atriumToken = row.atriumToken;
     this.forceArchive = row.forceArchive;
+    this.profilePictureID = row.profilePictureID;
+    this.preferredName = row.preferredName;
+    this.signupAnswers = row.signupAnswers ?? {};
+    this.claimed = row.claimed;
   }
 
   async hasHolds(): Promise<boolean> {

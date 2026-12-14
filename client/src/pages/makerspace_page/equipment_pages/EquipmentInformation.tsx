@@ -29,6 +29,8 @@ import GET_ROOMS from "../../../queries/roomQueries";
 import RequestWrapper2 from "../../../common/RequestWrapper2";
 import SaveIcon from "@mui/icons-material/Save";
 import EquipmentTrainings from "./EquipmentTrainings";
+import { moveItem } from "../../../common/ReorderButtons";
+import ReservationFormEditor from "./ReservationFormEditor";
 import ArchiveIcon from "@mui/icons-material/Archive";
 import UnarchiveIcon from "@mui/icons-material/Unarchive";
 import FileUploadButton from "../../../common/FileUploadButton";
@@ -149,7 +151,7 @@ export default function EquipmentInformation(props: EquipmentInformationProps) {
             <FileUploadButton
               color="info"
               variant="contained"
-              text="Upload Image"
+              text="Upload Image" cropAspect={1} displayWidth={200}
               onUpload={(name: string) => { setImageUrl(_old => name); handleEquipmentUpdate(); }}
             />
             {props.equipment.archived ? (
@@ -249,17 +251,16 @@ export default function EquipmentInformation(props: EquipmentInformationProps) {
           byReservation
             ? <Stack spacing={1}>
               <Typography>Reservation Settings</Typography>
-              <ToggleButton
-                value="schedulable"
-                selected={schedulable}
-                onClick={() => setSchedulable(!schedulable)}
+              <ToggleButtonGroup
                 color="primary"
-                sx={{
-                  width: "120px"
-                }}
+                exclusive
+                value={schedulable ? "self" : "staff"}
+                onChange={(_e, value) => { if (value !== null) setSchedulable(value === "self"); }}
               >
-                Schedulable
-              </ToggleButton>
+                <ToggleButton value="self">Self-Scheduled</ToggleButton>
+                <ToggleButton value="staff">Staff-Scheduled</ToggleButton>
+              </ToggleButtonGroup>
+              {schedulable && <ReservationFormEditor equipmentID={props.equipment.id} reservationForm={props.equipment.reservationForm} reservationLeadDays={props.equipment.reservationLeadDays} reservationAutoApprove={props.equipment.reservationAutoApprove} />}
             </Stack>
             : null
         }
@@ -296,9 +297,14 @@ export default function EquipmentInformation(props: EquipmentInformationProps) {
             setModuleIds((prev) => { prev.splice(prev.indexOf(mID), 1); return prev; });
             handleEquipmentUpdate();
           }}
+          moveModule={(from, to) => {
+            const newIDs = moveItem(props.equipment.trainingModules.map((mod) => mod.id), from, to);
+            setModuleIds(newIDs);
+            handleEquipmentUpdate(newIDs);
+          }}
         />
       </Stack>
-      <Stack justifyContent={"center"} alignItems={"center"} width={isMobile ? "100%" : "49%"}>
+      <Stack justifyContent={isMobile ? "center" : "flex-start"} alignItems={"center"} width={isMobile ? "100%" : "49%"}>
         <Box width={"100%"} height={"min-content"} justifyContent={"center"} display={"grid"}>
           <EquipmentCard
             equipment={{

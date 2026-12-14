@@ -64,7 +64,7 @@ exports.seed = function(knex: Knex) {
                 //insert seed users
                 return knex('Users').insert([
                     {firstName: 'Heinz', lastName: 'Doofenshmirtz',
-                        expectedGraduation: "Spring 2025", college: 'GCCIS', pronouns: "he/him", ritUsername: 'dhd5555'}
+                        expectedGraduation: "Spring 2025", college: 'GCCIS', pronouns: "he/him", username: 'dhd5555'}
                 ])
             })
     });

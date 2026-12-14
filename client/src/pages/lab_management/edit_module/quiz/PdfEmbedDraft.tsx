@@ -2,6 +2,8 @@ import styled from "styled-components";
 import { Stack, TextField } from "@mui/material";
 import QuizItemDraft from "./QuizItemDraft";
 import { QuizItem } from "../../../../types/Quiz";
+import FileUploadButton from "../../../../common/FileUploadButton";
+import { uploadedFileLink } from "../../../../common/ImageFinder.js";
 
 const StyledDiv = styled.div`
   border-radius: 4px;
@@ -27,6 +29,12 @@ export default function PdfEmbedDraft({
   return (
     <QuizItemDraft onRemove={onRemove} onDuplicate={() => onDuplicate(pdfEmbed)} index={index} itemId={pdfEmbed.id}>
       <Stack padding={2} spacing={2}>
+        <FileUploadButton
+          color="info"
+          variant="contained"
+          text="Upload PDF"
+          onUpload={(name: string) => updatepdfEmbed({ ...pdfEmbed, text: uploadedFileLink(name) })}
+        />
         <TextField
           label="PDF URL"
           placeholder="https://isotropic.org/papers/chicken.pdf"

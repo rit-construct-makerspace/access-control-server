@@ -30,11 +30,11 @@ export default function MaintenanceTicketCard(props: { ticket: MaintenanceTicket
           </Stack>
           <Stack direction={"row"} justifyContent={"space-between"}>
             <Typography variant="body1" sx={{ whiteSpace: "pre-line" }}>
-              {`Reported by:${isMobile ? "\n" : " "}${props.ticket.type === MaintenanceTicketType.AUTOMATIC ? "SERVER" : props.ticket.creator?.ritUsername ?? ""}`}
+              {`Reported by:${isMobile ? "\n" : " "}${props.ticket.type === MaintenanceTicketType.AUTOMATIC ? "SERVER" : props.ticket.creator?.username ?? ""}`}
             </Typography>
             <Typography variant="body1" sx={{ whiteSpace: "pre-line" }}>
               {`Assigned to:${isMobile ? "\n" : " "}${props.ticket.assigned
-                ? `${props.ticket.assigned.firstName} (${props.ticket.assigned.ritUsername})`
+                ? `${props.ticket.assigned.firstName} (${props.ticket.assigned.username})`
                 : "No one"}`}
             </Typography>
           </Stack>

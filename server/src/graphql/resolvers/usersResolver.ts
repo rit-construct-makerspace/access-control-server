@@ -14,9 +14,23 @@ import { getMakerspaceByID } from "../../database/repositories/Makerspaces/Maker
 import { EntityNotFound } from "../../EntityNotFound.js";
 import { UserRow } from "../../database/knex/tables.js";
 import { User } from "../../database/models/users/User.js";
+import { GraphQLError } from "graphql";
+import { getFile, isProfilePictureType } from "../../database/repositories/Files/FileRepository.js";
+import { normalizePreferredName } from "../../users/preferredName.js";
+import { getUserEmail } from "../../users/userEmail.js";
+import { getSignupForm } from "../../database/repositories/SiteSettings/SignupFormRepository.js";
+import { processSignupAnswers } from "../../signup/signupForm.js";
+import { send_account_invite_email, send_forgot_id_email } from "../../integrations/email/email.js";
+import { deleteUserCompletely } from "../../database/repositories/Users/UserDeletion.js";
+
+const userDeletionEnabled = () => process.env.ALLOW_USER_DELETION === "true";
 
 const UsersResolvers = {
   User: {
+    // Unclaimed accounts have no username until they log in, so show their email instead
+    username: (parent: { username?: string | null; email?: string | null }) => parent.username ?? parent.email ?? "",
+    profilePicture: (parent: { profilePictureID?: string | null }) => parent.profilePictureID ?? null,
+
     //Map holds field to array of Holds
     holds: async (
       parent: { id: string },
@@ -91,6 +105,15 @@ const UsersResolvers = {
       { ifStaffOrSelf }: ApolloContext
     ) => {
       return ifStaffOrSelf(Number(parent.id), () => (CurrencyAccountRepo.getAccountByID(Number(parent.accountID))));
+    },
+
+    // Emails are only visible to the user themself and staff; everyone else just gets null
+    email: (parent: UserRow, _args: any, { ifStaffOrSelf }: ApolloContext) => {
+      try {
+        return ifStaffOrSelf(Number(parent.id), () => getUserEmail(parent));
+      } catch {
+        return null;
+      }
     }
 
   },
@@ -141,6 +164,8 @@ const UsersResolvers = {
      * Fetch the user for the current Apollo session
      * @returns User
      */
+    userDeletionEnabled: () => userDeletionEnabled(),
+
     currentUser: async (
       _parent: any,
       _args: any,
@@ -178,7 +203,7 @@ const UsersResolvers = {
       }),
 
     /**
-     * Fetch a user by search string for cardTagID or ritUsername
+     * Fetch a user by search string for cardTagID or username
      * @argument value string for inclusive search
      * @returns User or undefined
      */
@@ -192,11 +217,44 @@ const UsersResolvers = {
   },
 
   Mutation: {
+    deleteUser: async (
+      _parent: any,
+      args: { userID: string },
+      { isAdmin }: ApolloContext) =>
+      isAdmin(async (admin) => {
+        if (!userDeletionEnabled()) {
+          throw new GraphQLError("User deletion is not enabled on this server");
+        }
+        if (Number(args.userID) === Number(admin.id)) {
+          throw new GraphQLError("You cannot delete your own account");
+        }
+        if (!(await UserRepo.getUserByID(Number(args.userID)))) {
+          throw new EntityNotFound("User not found");
+        }
+        await deleteUserCompletely(Number(args.userID));
+        return true;
+      }),
+    createUnclaimedUser: async (
+      _parent: any,
+      args: { email: string },
+      { isStaff }: ApolloContext) =>
+      isStaff(async () => {
+        const email = args.email.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          throw new GraphQLError("Enter a valid email address");
+        }
+        if (await UserRepo.getUserByEmail(email)) {
+          throw new GraphQLError("An account for that email already exists");
+        }
+        const user = await UserRepo.createUnclaimedUser(email);
+        send_account_invite_email(email);
+        return user;
+      }),
     /**
      * Create a User
      * @argument firstName User's Preffered First Name
      * @argument lastName User's Last Name / Family Name
-     * @argument ritUsername RIT ITS Username
+     * @argument username RIT ITS Username
      * @returns User
      * @throws GraphQLError if not MENTOR or STAFF or is on hold
      */
@@ -205,7 +263,7 @@ const UsersResolvers = {
       args: {
         firstName: string;
         lastName: string;
-        ritUsername: string;
+        username: string;
       },
       { isStaff }: ApolloContext) =>
       isStaff(async () => {
@@ -236,6 +294,30 @@ const UsersResolvers = {
           pronouns: args.pronouns,
           college: args.college,
           expectedGraduation: args.expectedGraduation
+        });
+      }),
+
+    /**
+     * Finish a user's setup from the admin-configurable sign-up form
+     * @argument userID ID of User to modify
+     * @argument answers Answers keyed by sign-up form block id
+     * @throws GraphQLError if the answers don't satisfy the form
+     */
+    submitSignupForm: async (
+      _: any,
+      args: { userID: string; answers: Record<string, unknown> },
+      { ifStaffOrSelf }: ApolloContext) =>
+      ifStaffOrSelf(Number(args.userID), async () => {
+        const user = await UserRepo.getUserByID(Number(args.userID));
+        const blocks = await getSignupForm();
+        const result = processSignupAnswers(blocks, args.answers ?? {}, user.username ?? "");
+        if (!result.ok) {
+          throw new GraphQLError(result.message);
+        }
+        return await UserRepo.completeSignup({
+          userID: user.id,
+          profile: result.profile,
+          answers: result.answers
         });
       }),
 
@@ -277,6 +359,34 @@ const UsersResolvers = {
       isStaff(async (_executingUser: any) => {
         const userSubject = await UserRepo.setNotes(Number(args.userID), args.notes);
         return userSubject;
+      }),
+
+    setUserPreferredName: async (
+      _parent: any,
+      args: { userID: string, preferredName?: string | null },
+      { ifStaffOrSelf }: ApolloContext
+    ) =>
+      ifStaffOrSelf(Number(args.userID), async () => {
+        const normalized = normalizePreferredName(args.preferredName);
+        if (!normalized.ok) {
+          throw new GraphQLError(normalized.message);
+        }
+        return await UserRepo.setPreferredName(Number(args.userID), normalized.value);
+      }),
+
+    setUserProfilePicture: async (
+      _parent: any,
+      args: { userID: string, fileID?: string | null },
+      { ifStaffOrSelf }: ApolloContext
+    ) =>
+      ifStaffOrSelf(Number(args.userID), async () => {
+        if (args.fileID !== undefined && args.fileID !== null) {
+          const file = await getFile(args.fileID);
+          if (!file || !isProfilePictureType(file.contentType)) {
+            throw new GraphQLError("Profile pictures must be an uploaded PNG, JPEG, GIF or WebP image");
+          }
+        }
+        return await UserRepo.setProfilePicture(Number(args.userID), args.fileID ?? null);
       }),
 
     /**
@@ -452,7 +562,30 @@ const UsersResolvers = {
       return await isManager(async () => {
         return await UserRepo.setForceArchive(args.userID, args.force);
       })
-    }
+    },
+
+    sendForgotIdEmail: async (
+      _parent: any,
+      args: { userID: string, makerspaceID: string },
+      { isStaff }: ApolloContext
+    ) => isStaff(async (executingUser: any) => {
+      const target = await UserRepo.getUserByID(Number(args.userID));
+      if (!target) throw new EntityNotFound("User not found");
+      const makerspace = await getMakerspaceByID(Number(args.makerspaceID));
+      if (!makerspace) throw new EntityNotFound("Makerspace not found");
+      const result = await send_forgot_id_email(getUserEmail(target), target.firstName, makerspace.name);
+      // Development mode reports status 500 without sending anything
+      if (process.env.NODE_ENV !== "development" && result.status !== 200) {
+        throw new GraphQLError("Failed to send the email");
+      }
+      await createUnassocaitedAuditLog(
+        "{user} sent {user} a forgot ID reminder email.",
+        "admin",
+        { id: executingUser.id, label: getUsersFullName(executingUser) },
+        { id: target.id, label: getUsersFullName(target) }
+      );
+      return true;
+    })
 
   }
 };

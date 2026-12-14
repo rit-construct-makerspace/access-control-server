@@ -75,11 +75,11 @@ export const CartResolver = {
       const transaction = new Transaction(
         new Date(),
         "Makerspace Store",
-        `For user ${user.ritUsername}: '${transDescription}'`,
+        `For user ${user.username}: '${transDescription}'`,
         [{ name: item?.name, cents: Math.floor(totalCost * -100) }], false);
 
       //Attempt Refund
-      var atriumTransactionSuccess = await adjustAccountBalanceIfAvailableCents(cartUser.ritUsername, transaction, Terminal.Store);
+      var atriumTransactionSuccess = await adjustAccountBalanceIfAvailableCents(cartUser.username, transaction, Terminal.Store);
       if (!atriumTransactionSuccess) {
         throw new Error("Refund failed due to Atrium transaction error");
       }
@@ -122,15 +122,15 @@ export const CartResolver = {
       const transaction = new Transaction(
           new Date(),
           "Makerspace Store",
-          `For user ${user.ritUsername}: '${transDescription}'`,
+          `For user ${user.username}: '${transDescription}'`,
           ledgerItems.map(item => { return { name: item.name, cents: Math.floor(item.quantity * item.pricePerUnit * 100) } }), false);
-        var atriumTransactionSuccess = await adjustAccountBalanceIfAvailableCents(user.ritUsername, transaction, Terminal.Store);
+        var atriumTransactionSuccess = await adjustAccountBalanceIfAvailableCents(user.username, transaction, Terminal.Store);
 
       //Attempt Refund
       if (totalRefund < 0) {
         throw new Error("Total refund cannot be negative");
       }
-      var atriumTransactionSuccess = await adjustAccountBalanceIfAvailableCents(cartUser.ritUsername, transaction, Terminal.Store);
+      var atriumTransactionSuccess = await adjustAccountBalanceIfAvailableCents(cartUser.username, transaction, Terminal.Store);
       if (!atriumTransactionSuccess) {
         throw new Error("Refund failed due to Atrium transaction error");
       }

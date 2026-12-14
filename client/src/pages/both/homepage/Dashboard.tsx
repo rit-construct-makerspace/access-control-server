@@ -1,12 +1,15 @@
 import { Box, Button, Divider, Grid, IconButton, Stack } from "@mui/material";
 import { useCurrentUser } from "../../../common/CurrentUserProvider";
 import Typography from "@mui/material/Typography";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { originState } from "../../../common/trainingOrigin";
 import { useQuery } from "@apollo/client/react";
 import { GET_MAKERSPACES_WITH_HOURS, MakerspaceWithHours } from "../../../queries/makerspaceQueries";
 import MakerspaceCard from "./MakerspaceCard";
 import { Announcement, GET_ANNOUNCEMENTS } from "../../../queries/announcementsQueries";
 import AnnouncementCard from "./AnnouncementCard";
+import HomeCardView from "./HomeCardView";
+import { GET_HOME_CARDS, HomeCard, MAX_HOME_CARDS } from "../../../queries/homeCardQueries";
 import RequestWrapper2 from "../../../common/RequestWrapper2";
 import GET_EVENTS, { MakeEvent } from "../../../queries/eventQueries";
 import EventCard from "./EventCard";
@@ -14,16 +17,20 @@ import EditIcon from "@mui/icons-material/Edit";
 import { isAdmin } from "../../../common/PrivilegeUtils";
 import { useIsMobile } from "../../../common/IsMobileProvider";
 import { useMakeTheme } from "../../../common/MakeThemeProvider";
+import { getPlaceholderImage, useBranding } from "../../../common/BrandingProvider";
 
 export function Dashboard() {
   const currentUser = useCurrentUser();
   const adminMode = isAdmin(currentUser);
   const navigate = useNavigate();
+  const location = useLocation();
   const isMobile = useIsMobile();
   const makeTheme = useMakeTheme();
+  const branding = useBranding();
 
   const getMakerspacesResult = useQuery(GET_MAKERSPACES_WITH_HOURS);
   const getAnnouncementsResult = useQuery(GET_ANNOUNCEMENTS);
+  const getHomeCardsResult = useQuery(GET_HOME_CARDS);
   const getEvents = useQuery(GET_EVENTS);
 
 
@@ -37,27 +44,29 @@ export function Dashboard() {
         window.location.replace(import.meta.env.VITE_LOGIN_URL + "?redir=" + import.meta.env.VITE_ORIGIN + window.location.pathname)
       } else {
         // navigate to quiz
-        navigate(`/maker/training/${import.meta.env.VITE_STARTING_MODULE_ID}`)
+        navigate(`/maker/training/${startingModuleId}`, { state: originState(location) })
       }
     }
     const buttonColor = loggedIn ? "primary" :  "secondary"
-    const buttonText = !loggedIn ? "New Maker? Click to create an account." : "Click here to learn how to access equipment"
+    const buttonText = !loggedIn ? branding.signupButtonText : branding.trainingButtonText
     return <Stack justifyContent={"center"} alignItems={"center"} spacing={"10px"} paddingY={"1em"} margin={"10px"}>
       <Typography variant="h2" fontWeight={"bold"} display={"inline"} textAlign={"center"}>
-          Welcome to the SHED Makerspace
+          {branding.welcomeMessage}
       </Typography>
+      {buttonText.trim() === "" ? undefined :
       <Button variant="contained" sx={{borderRadius: "2.5em", paddingX: "2em", textTransform: 'none'}} onClick={buttonAction} color={buttonColor}>
         <Typography fontSize={"2.5em"}  fontWeight={"bold"} display={"inline"}>
             {buttonText}
         </Typography>
-        </Button>
+        </Button>}
       <Typography variant="h3" fontWeight={"bold"} display={"inline"}  textAlign={"center"}>
         Select a makerspace to learn more:
       </Typography>  
     </Stack>
   }
   
-  const finishedTraining = import.meta.env.VITE_STARTING_MODULE_ID == "" ? true : currentUser.passedModules.map(o => Number(o.moduleID)).includes(Number(import.meta.env.VITE_STARTING_MODULE_ID)) 
+  const startingModuleId = branding.startingModuleId.trim()
+  const finishedTraining = startingModuleId == "" ? true : currentUser.passedModules.map(o => Number(o.moduleID)).includes(Number(startingModuleId)) 
   return (
     <Box>
       <title>{makeTheme.title}</title>
@@ -68,9 +77,7 @@ export function Dashboard() {
         render={(data) => {
           const makerspaces: MakerspaceWithHours[] = data.makerspaces;
           const filteredSpaces: MakerspaceWithHours[] = makerspaces.filter((_makerspace: MakerspaceWithHours) => true); // TODO: grab the 'archieved' field from the db and check it (more logic than that required)
-          const sortedSpaces = filteredSpaces.sort((a: MakerspaceWithHours, b: MakerspaceWithHours) =>
-            a.name.toLowerCase().localeCompare(b.name.toLowerCase())
-          );
+          const sortedSpaces = filteredSpaces; // order is set explicitly on the server
 
           return (
             <Grid
@@ -92,7 +99,7 @@ export function Dashboard() {
                     hours={space.hours}
                     imageUrl={
                       space.imageUrl === undefined || space.imageUrl == null || space.imageUrl === ""
-                        ? import.meta.env.BASE_URL + "/shed_acronym_vert.jpg"
+                        ? getPlaceholderImage()
                         : space.imageUrl
                     }
                     isMobile={isMobile}
@@ -108,7 +115,12 @@ export function Dashboard() {
       <RequestWrapper2
         result={getAnnouncementsResult}
         render={(data) => {
-          const announcements: Announcement[] = data.getAllAnnouncements;
+          const announcements: Announcement[] = data.getAllAnnouncements ?? [];
+
+          // Hide the section entirely when there is nothing to announce
+          if (announcements.length === 0) {
+            return <></>;
+          }
 
           return (
             <>
@@ -128,26 +140,62 @@ export function Dashboard() {
                 marginLeft={isMobile ? "0px" : "20px"}
                 spacing={2}
               >
-                {announcements.length === 0 ? (
-                  <Typography variant="body1" textAlign="center">
-                    No announcements. Check back soon!
-                  </Typography>
-                ) : (
-                  announcements.map((thisAnnouncement: Announcement) => (
-                    <Grid>
-                      <AnnouncementCard announcement={thisAnnouncement} />
-                    </Grid>
-                  ))
-                )}
+                {announcements.map((thisAnnouncement: Announcement) => (
+                  <Grid>
+                    <AnnouncementCard announcement={thisAnnouncement} />
+                  </Grid>
+                ))}
               </Grid>
             </>
           );
         }}
       />
-      {/* Upcoming Events */}
+      {/* News / links cards */}
+      {branding.cardsHidden === "true" ? null : (
+        <RequestWrapper2
+          result={getHomeCardsResult}
+          render={(data) => {
+            const cards: HomeCard[] = (data.getHomeCards ?? []).slice(0, MAX_HOME_CARDS);
+            if (cards.length === 0) {
+              return <></>;
+            }
+
+            return (
+              <Box paddingBottom="40px">
+                <Stack direction="row" spacing={2} alignItems="center" margin="30px 30px 10px 30px">
+                  <Typography variant={isMobile ? "h4" : "h3"}>{branding.cardsTitle}</Typography>
+                  {adminMode ? (
+                    <IconButton onClick={() => navigate("/admin/cards")} sx={{ color: "gray" }}>
+                      <EditIcon />
+                    </IconButton>
+                  ) : undefined}
+                </Stack>
+                <Grid
+                  container
+                  alignItems={isMobile ? "center" : "stretch"}
+                  justifyContent={isMobile ? "center" : "flex-start"}
+                  width="auto"
+                  marginLeft={isMobile ? "0px" : "20px"}
+                  spacing={2}
+                >
+                  {cards.map((card: HomeCard) => (
+                    <Grid key={card.id}>
+                      <HomeCardView card={card} />
+                    </Grid>
+                  ))}
+                </Grid>
+              </Box>
+            );
+          }}
+        />
+      )}
       <RequestWrapper2
         result={getEvents}
         render={(data) => {
+          // null means Eventbrite isn't configured or failed, so hide the section
+          if (data.events === null || data.events === undefined) {
+            return <></>;
+          }
           const filteredEvents: MakeEvent[] = data.events.filter(
             (event: MakeEvent) => event.ticket_availability.has_available_tickets
           );

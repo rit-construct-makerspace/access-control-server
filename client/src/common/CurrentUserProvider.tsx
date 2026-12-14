@@ -18,7 +18,7 @@ export interface TrainingHold {
 export interface CurrentUser {
   visitor: boolean; // frontend addition. routes.ts should make it so that this is only true on visitor pages and the current user is a real user in all other places
   id: string;
-  ritUsername: string;
+  username: string;
   firstName: string;
   lastName: string;
   setupComplete: boolean;
@@ -60,7 +60,7 @@ interface CurrentUserProviderProps {
 const visitor: CurrentUser = {
   visitor: true,
   id: "-1",
-  ritUsername: "",
+  username: "",
   firstName: "",
   lastName: "",
   setupComplete: true,

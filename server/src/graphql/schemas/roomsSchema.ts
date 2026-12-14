@@ -46,6 +46,9 @@ export const RoomTypeDefs = gql`
     unarchiveRoom(roomID: ID!): Room
     deleteRoom(roomID: ID!): Room
 
+    reorderRooms(makerspaceID: ID!, ids: [ID!]!): [Room]
+    reorderRoomEquipment(roomID: ID!, ids: [ID!]!): [Equipment]
+
     updateRoomName(roomID: ID!, name: String): Room
     setMakerspace(roomID: ID!, makerspaceID: ID!): Room
 

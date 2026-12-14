@@ -2,12 +2,14 @@ import { useCurrentUser } from "../../../../common/CurrentUserProvider";
 import { Avatar, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Divider, Grid, IconButton, Stack, TextField, Typography } from "@mui/material";
 import { useMutation, useQuery } from "@apollo/client/react";
 import InfoBlob from "../../../lab_management/users/InfoBlob";
+import SignupAnswerBlobs from "../../../lab_management/users/SignupAnswerBlobs";
 import EditIcon from '@mui/icons-material/Edit';
 import { useState } from "react";
 import RequestWrapper2 from "../../../../common/RequestWrapper2";
 import { stringAvatar } from "../../../../common/avatarGenerator";
 import ThemeToggle from "../../../../common/ThemeToggle";
-import { GET_USER, UPDATE_STUDENT_PROFILE } from "../../../../queries/userQueries";
+import { GET_USER, SET_USER_PREFERRED_NAME, UPDATE_STUDENT_PROFILE } from "../../../../queries/userQueries";
+import { toast } from "react-toastify";
 import { useIsMobile } from "../../../../common/IsMobileProvider";
 import { useMakeTheme } from "../../../../common/MakeThemeProvider";
 
@@ -17,21 +19,34 @@ export default function UserSettingsPage() {
 
     const userResult = useQuery(GET_USER, { variables: { id: currentUser.id } });
     const [updateStudentProfile] = useMutation(UPDATE_STUDENT_PROFILE);
+    const [setPreferredNameMutation] = useMutation(SET_USER_PREFERRED_NAME);
 
     const [editInfo, setEditInfo] = useState(false);
     const [pronouns, setPronouns] = useState("");
+    const [preferredName, setPreferredName] = useState<string | null>(null);
 
-    function handleSubmit() {
+    async function handleSubmit() {
         setEditInfo(false);
-        updateStudentProfile({
-            variables: {
-                userID: currentUser.id,
-                pronouns,
-                college: userResult.data?.user.college,
-                expectedGraduation: userResult.data?.user.expectedGraduation
-            },
-            refetchQueries: [{ query: GET_USER, variables: { id: currentUser.id } }],
-        });
+        const refetchQueries = [{ query: GET_USER, variables: { id: currentUser.id } }];
+        try {
+            await updateStudentProfile({
+                variables: {
+                    userID: currentUser.id,
+                    pronouns,
+                    college: userResult.data?.user.college,
+                    expectedGraduation: userResult.data?.user.expectedGraduation
+                },
+                refetchQueries,
+            });
+            if (preferredName !== null) {
+                await setPreferredNameMutation({
+                    variables: { userID: currentUser.id, preferredName },
+                    refetchQueries,
+                });
+            }
+        } catch (e) {
+            toast.error(`Failed to save: ${e}`);
+        }
     }
 
     const isMobile = useIsMobile();
@@ -53,6 +68,7 @@ export default function UserSettingsPage() {
                 function handleClose() {
                     setEditInfo(false);
                     setPronouns(user.pronouns);
+                    setPreferredName(null);
                 }
 
                 return (
@@ -69,7 +85,7 @@ export default function UserSettingsPage() {
                                     )
                                     }
                                 />
-                                <Typography variant={isMobile ? "h5" : "h3"}>{user.firstName} {user.lastName} ({user.ritUsername})</Typography>
+                                <Typography variant={isMobile ? "h5" : "h3"}>{user.firstName} {user.lastName} ({user.username})</Typography>
                             </Stack>
                             <IconButton aria-label="edit information" onClick={handleOpen}>
                                 <EditIcon sx={{ width: "30px", height: "30px", color: "gray" }} />
@@ -89,6 +105,17 @@ export default function UserSettingsPage() {
                                         defaultValue={pronouns}
                                         onChange={(e) => setPronouns(e.target.value)}
                                     />
+                                    <TextField
+                                        id="preferredName"
+                                        name="preferredName"
+                                        label="Preferred Name"
+                                        helperText="Shown instead of your first name on the staff on shift page. Leave blank to use your first name."
+                                        fullWidth
+                                        variant="standard"
+                                        slotProps={{ htmlInput: { maxLength: 50 } }}
+                                        defaultValue={user.preferredName ?? ""}
+                                        onChange={(e) => setPreferredName(e.target.value)}
+                                    />
                                 </DialogContent>
                                 <DialogActions>
                                     <Button onClick={handleClose}>Cancel</Button>
@@ -101,11 +128,9 @@ export default function UserSettingsPage() {
                                 <InfoBlob label="Pronous" value={pronouns} />
                             </Grid>
                             <Grid minWidth="155px">
-                                <InfoBlob label="College" value={user.college} />
+                                <InfoBlob label="Preferred Name" value={user.preferredName ?? ""} />
                             </Grid>
-                            <Grid minWidth="155px">
-                                <InfoBlob label="Expected Graduation" value={user.expectedGraduation} />
-                            </Grid>
+                            <SignupAnswerBlobs user={user} grid />
                         </Grid>
                         <InfoBlob label="Member Since" value={user.registrationDate.slice(0, 10)} />
                     </Stack>

@@ -7,6 +7,7 @@ import { knex } from '../../knex/index.js';
 import { TrainingModuleRow, MakerspaceRow, UserRow } from '../../knex/tables.js';
 import { MakerspaceInput } from '../../../graphql/schemas/makerspacesSchema.js';
 import * as ModuleRepo from '../Training/ModuleRepository.js';
+import { applyOrder, nextSortOrder } from '../ordering.js';
 
 
 /**
@@ -14,7 +15,7 @@ import * as ModuleRepo from '../Training/ModuleRepository.js';
  * @returns all Makerspaces
  */
 export async function getMakerspaces(archived = false): Promise<MakerspaceRow[]> {
-  return await knex('Makerspaces').select().where({ archived: archived });
+  return await knex('Makerspaces').select().where({ archived: archived }).orderBy([{ column: 'sortOrder', order: 'asc' }, { column: 'id', order: 'asc' }]);
 }
 
 /**
@@ -32,7 +33,7 @@ export async function getMakerspaceByID(id: number): Promise<MakerspaceRow | und
  * @returns new makerspaces
  */
 export async function createMakerspace(name: string): Promise<MakerspaceRow> {
-  const makerspaceRow = (await knex('Makerspaces').insert({ name }).returning('*'))[0];
+  const makerspaceRow = (await knex('Makerspaces').insert({ name, sortOrder: await nextSortOrder('Makerspaces') }).returning('*'))[0];
 
   await knex.raw(`INSERT INTO \"DefaultHours\" (\"dayOfWeek\", \"makerspaceID\") VALUES (0, ${makerspaceRow.id})`)
   await knex.raw(`INSERT INTO \"DefaultHours\" (\"dayOfWeek\", \"makerspaceID\") VALUES (1, ${makerspaceRow.id})`)
@@ -54,7 +55,8 @@ export async function createMakerspace(name: string): Promise<MakerspaceRow> {
 export async function updateMakerspace(
   id: number, newMakerspace: MakerspaceInput): Promise<MakerspaceRow | undefined> {
   await knex('Makerspaces').where('id', id).update(
-    { name: newMakerspace.name, subtitle: newMakerspace.subtitle, location: newMakerspace.location, imageUrl: newMakerspace.imageUrl, description: newMakerspace.description, docsLink: newMakerspace.docsLink });
+    { name: newMakerspace.name, subtitle: newMakerspace.subtitle, location: newMakerspace.location, imageUrl: newMakerspace.imageUrl, description: newMakerspace.description, docsLink: newMakerspace.docsLink,
+      ...(typeof newMakerspace.hiddenStaffActions === "string" ? { hiddenStaffActions: newMakerspace.hiddenStaffActions } : {}) });
 
   return getMakerspaceByID(id);
 }
@@ -105,6 +107,33 @@ export async function removeTrainingFromMakerspace(
   return await getTrainingsByMakerspace(makerspaceID);
 }
 
+/** Trainings only staff of the makerspace are required to complete */
+export async function getStaffTrainingsByMakerspace(makerspaceID: number):
+  Promise<TrainingModuleRow[]> {
+  return await knex('StaffModulesForMakerspaces')
+    .join(
+      'TrainingModule', 'TrainingModule.id',
+      'StaffModulesForMakerspaces.moduleID')
+    .select('TrainingModule.*')
+    .where('StaffModulesForMakerspaces.makerspaceID', makerspaceID)
+    .orderBy('TrainingModule.name', 'asc');
+}
+
+export async function addStaffTrainingToMakerspace(
+  makerspaceID: number, moduleID: number): Promise<TrainingModuleRow[]> {
+  await knex('StaffModulesForMakerspaces')
+    .insert({ makerspaceID: makerspaceID, moduleID: moduleID });
+  return await getStaffTrainingsByMakerspace(makerspaceID);
+}
+
+export async function removeStaffTrainingFromMakerspace(
+  makerspaceID: number, moduleID: number): Promise<TrainingModuleRow[]> {
+  await knex('StaffModulesForMakerspaces')
+    .where({ makerspaceID: makerspaceID, moduleID: moduleID })
+    .delete();
+  return await getStaffTrainingsByMakerspace(makerspaceID);
+}
+
 export async function hasMakerspaceTrainings(
   makerspaceID: number, userID: number): Promise<boolean> {
   let modules = await getTrainingsByMakerspace(makerspaceID);
@@ -131,4 +160,14 @@ export async function archiveMakerspace(id: number, archive = true): Promise<Mak
 export async function getValidStaff(id: number): Promise<UserRow[]> {
   return await knex("Users").leftJoin("Staff", "Users.id", "Staff.userID").leftJoin("Managers", "Users.id", "Managers.userID")
     .where("Staff.makerspaceID", "=", id).orWhere("Managers.makerspaceID", "=", id).orWhere("admin", "=", true).select("Users.*").distinct("Users.id");
+}
+/**
+ * Set the display order of makerspaces
+ * @param ids makerspace IDs in the order they should appear
+ * @returns non-archived makerspaces in their new order
+ */
+export async function reorderMakerspaces(ids: number[]): Promise<MakerspaceRow[]> {
+  const current = (await knex('Makerspaces').select('id').orderBy([{ column: 'sortOrder', order: 'asc' }, { column: 'id', order: 'asc' }])).map((m) => m.id);
+  await applyOrder('Makerspaces', current, ids);
+  return getMakerspaces();
 }

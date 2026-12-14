@@ -30,6 +30,10 @@ export const UsersTypeDefs = gql`
     firstName: String!
     lastName: String!
     pronouns: String
+    "Id of the uploaded profile picture (served from /api/uploads/:id). Null means use initials."
+    profilePicture: String
+    "Name the user prefers to be shown by; falls back to firstName when empty"
+    preferredName: String
     isStudent: Boolean!
     registrationDate: DateTime!
     admin: Boolean!
@@ -38,6 +42,8 @@ export const UsersTypeDefs = gql`
     accessChecks: [AccessCheck]
     expectedGraduation: String
     college: String
+    "Answers to the sign-up form, keyed by form block id"
+    signupAnswers: JSON
     cardTagID: String
     room: Room
     roomMonitoring: Room
@@ -51,11 +57,16 @@ export const UsersTypeDefs = gql`
     currencyAccount: CurrencyAccount!
 
     """
-    The number-letter combination that is attached to your RIT email
-    (ie. abc1234). Not sensitive info. Stored plainly.
-    Not to be confused with the universityID.
+    The unique login name (ie. abc1234 or a full email, depending on the
+    sign-in provider). Not sensitive info. Stored plainly.
+    Not to be confused with the universityID or the email.
     """
-    ritUsername: String!
+    username: String!
+
+    """
+    The user's contact email. Only returned to the user themself and staff, null for everyone else.
+    """
+    email: String
 
     """
     Has the user completed the signup form?
@@ -67,10 +78,12 @@ export const UsersTypeDefs = gql`
     """
     archived: Boolean!
     forceArchive: Boolean
+    "False for accounts created ahead of time that the person hasn't logged in to yet"
+    claimed: Boolean!
   }
 
   input StudentUserInput {
-    ritUsername: String!
+    username: String!
     firstName: String!
     lastName: String!
     expectedGraduation: String!
@@ -95,13 +108,15 @@ export const UsersTypeDefs = gql`
     isUserWelcomed(userID: ID!, roomID: ID!): Boolean
     numUsers: Count
     userByUsernameorUID(value: String): User
+    "Whether admins may permanently delete users (testing only, set by ALLOW_USER_DELETION)"
+    userDeletionEnabled: Boolean!
   }
 
   extend type Mutation {
     createUser(
       firstName: String
       lastName: String
-      ritUsername: String
+      username: String
     ): User
 
     updateStudentProfile(
@@ -111,7 +126,17 @@ export const UsersTypeDefs = gql`
       expectedGraduation: String
     ): User
 
+    "Finish setup from the sign-up form; answers are keyed by form block id"
+    submitSignupForm(userID: ID!, answers: JSON!): User
+
     archiveUser(userID: ID!): User
+
+    "Admin only, testing only: permanently delete another user and all their records"
+    deleteUser(userID: ID!): Boolean!
+
+    "Staff (or the user themself): set the profile picture to an uploaded image id, or null to remove it"
+    setUserPreferredName(userID: ID!, preferredName: String): User
+    setUserProfilePicture(userID: ID!, fileID: String): User
 
     setCardTagID(
       userID: ID!
@@ -134,5 +159,14 @@ export const UsersTypeDefs = gql`
     revokeUserTrainer(userID: ID!, equipmentID: ID!): [Int]
 
     forceArchiveUser(userID: ID!, force: Boolean): User
+
+    "Email the user a reminder that they forgot their ID card"
+    sendForgotIdEmail(userID: ID!, makerspaceID: ID!): Boolean
+
+    """
+    Create an unclaimed account for an email and send them an invite to finish setting it up.
+    Fails if an account for that email already exists.
+    """
+    createUnclaimedUser(email: String!): User
   }
 `;

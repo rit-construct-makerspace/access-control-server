@@ -12,7 +12,9 @@ import HoldsRestrictions from "./userpage/HoldsRestrictions";
 import AccessChecks from "./userpage/AccessChecks";
 import Trainings from "./userpage/Trainings";
 import Info from "./userpage/Info";
+import ShiftTagsControl from "./userpage/ShiftTagsControl";
 import Notes from "./userpage/Notes";
+import DeleteUserControl from "./userpage/DeleteUserControl";
 import { useMakeTheme } from "../../../common/MakeThemeProvider";
 
 export default function UserPage() {
@@ -44,8 +46,10 @@ export default function UserPage() {
                 <Stack width={isMobile ? "100%" : "50%"}>
                   <HoldsRestrictions user={user} />
                   <PrivilegeControl user={user} isMobile={isMobile} />
+                  <ShiftTagsControl user={user} />
                   <CardTagSettings userID={user.id} hasCardTag={(user.cardTagID != null && user.cardTagID !== "")} />
                   <ManageUserArchive userID={user.id} forceArchive={user.forceArchive} />
+                  <DeleteUserControl user={user} />
                 </Stack>
               </Stack>
               <Notes user={user} />

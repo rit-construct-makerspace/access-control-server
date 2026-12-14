@@ -1,20 +1,29 @@
-import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
+import { ReactNode, useEffect, useState } from "react";
 import {
   Button,
+  Checkbox,
   Chip,
-  Link,
+  FormControlLabel,
   MenuItem,
   Stack,
   TextField,
+  Alert,
   Typography,
+  useTheme,
 } from "@mui/material";
 import {
   useCurrentUser,
 } from "../../../common/CurrentUserProvider";
 import styled from "styled-components";
-import { useMutation } from "@apollo/client/react";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { useNavigate } from "react-router-dom";
-import { GET_CURRENT_USER, UPDATE_STUDENT_PROFILE } from "../../../queries/userQueries";
+import { GET_CURRENT_USER } from "../../../queries/userQueries";
+import { GET_SIGNUP_FORM, SUBMIT_SIGNUP_FORM } from "../../../queries/signupFormQueries";
+import { SignupBlock, graduationOptions, isHidden, parseOption } from "../../../types/site_settings/SignupForm";
+import ThemedMarkdown from "../../../common/ThemedMarkdown";
+import { makeCDNLink } from "../../../common/ImageFinder";
+import RequestWrapper from "../../../common/RequestWrapper";
 import { useMakeTheme } from "../../../common/MakeThemeProvider";
 
 const StyledFakeTextField = styled.div`
@@ -25,166 +34,137 @@ const StyledFakeTextField = styled.div`
   flex: 1;
 `;
 
-const COLLEGES = [
-  "CAD - College of Art and Design",
-  "CET - College of Engineering Technology",
-  "CHST - College of Health Sciences and Technology",
-  "CLA - College of Liberal Arts",
-  "COS - College of Science",
-  "GCCIS - B. Thomas Golisano College of Computing and Information Sciences",
-  "GIS - Golisano Institute for Sustainability",
-  "KGCOE - Kate Gleason College of Engineering",
-  "NTID - National Technical Institute for the Deaf",
-  "SCB - Saunders College of Business",
-  "SOIS - School of Individualized Study",
-];
-
-const IS_FACULTY_REGEX = /^[a-z]+$/;
-
-function generateGradDates() {
-  const semesters = ["Spring", "Summer", "Fall"];
-  const year = new Date().getFullYear();
-  const dates: string[] = [];
-
-  for (let i = 0; i < 6; i++) {
-    semesters.forEach((s) => dates.push(`${s} ${year + i}`));
-  }
-
-  return dates;
-}
-
-export default function SignupPage() {
+/** `preview` lets an admin see the page as a new user would, without saving anything */
+export default function SignupPage({ preview = false }: { preview?: boolean }) {
   const navigate = useNavigate();
   const currentUser = useCurrentUser();
   const makeTheme = useMakeTheme();
+  const theme = useTheme();
 
-  const [updateStudentProfile, result] = useMutation(UPDATE_STUDENT_PROFILE);
+  const formResult = useQuery<{ getSignupForm: SignupBlock[] }>(GET_SIGNUP_FORM, { fetchPolicy: "network-only" });
+  const [submitSignupForm, result] = useMutation(SUBMIT_SIGNUP_FORM);
 
-  const [pronouns, setPronouns] = useState("");
-  const [college, setCollege] = useState("");
-  const [expectedGraduation, setExpectedGraduation] = useState("");
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+
+  const blocks = formResult.data?.getSignupForm ?? [];
+  const setAnswer = (id: string, value: string) => setAnswers((a) => ({ ...a, [id]: value }));
 
   const handleSubmit = () => {
-    if (!college && !IS_FACULTY_REGEX.test(currentUser.ritUsername)) {
-      window.alert("Please select your college.");
+    if (preview) {
+      toast.info("This is a preview, nothing was saved.", { position: "bottom-left" });
       return;
     }
-
-    if (!expectedGraduation && !IS_FACULTY_REGEX.test(currentUser.ritUsername)) {
-      window.alert("Please select your expected graduation date.");
-      return;
+    for (const block of blocks) {
+      if (block.type !== "question" || !block.required || isHidden(block, currentUser.username)) {
+        continue;
+      }
+      if (!answers[block.id]) {
+        window.alert(block.questionType === "checkbox" ? `Please agree to: ${block.label}` : `Please answer: ${block.label}`);
+        return;
+      }
     }
 
-    //No graduation if faculty
-    if (IS_FACULTY_REGEX.test(currentUser.ritUsername)) {
-      updateStudentProfile({
-        variables: {
-          userID: currentUser.id,
-          pronouns,
-          college,
-          expectedGraduation: "Faculty"
-        },
-        refetchQueries: [{ query: GET_CURRENT_USER }],
-      });
-    } else {
-      updateStudentProfile({
-        variables: {
-          userID: currentUser.id,
-          pronouns,
-          college,
-          expectedGraduation
-        },
-        refetchQueries: [{ query: GET_CURRENT_USER }],
-      });
-    }
+    submitSignupForm({
+      variables: { userID: currentUser.id, answers },
+      refetchQueries: [{ query: GET_CURRENT_USER }],
+    }).catch((e) => window.alert(e.message));
   };
 
   // Redirect to home page if setupComplete
   useEffect(() => {
-    if (currentUser?.setupComplete) navigate("/");
-  }, [currentUser, navigate]);
+    if (!preview && currentUser?.setupComplete) navigate("/");
+  }, [currentUser, navigate, preview]);
+
+  function renderBlock(block: SignupBlock) {
+    if (block.type === "markdown") {
+      return <ThemedMarkdown key={block.id} components={{ strong: ({ children }: { children?: ReactNode }) => <strong style={{ color: theme.palette.primary.main }}>{children}</strong> }}>{(block.text ?? "").replaceAll("{{title}}", makeTheme.title)}</ThemedMarkdown>;
+    }
+
+    if (block.type === "name") {
+      return (
+        <Stack key={block.id} spacing={0.5}>
+          <Typography variant="caption" color="text.secondary">Full Name (Provided by SSO)</Typography>
+          <StyledFakeTextField>{`${currentUser.firstName} ${currentUser.lastName}`}</StyledFakeTextField>
+        </Stack>
+      );
+    }
+
+    if (block.type === "image") {
+      return <img key={block.id} src={makeCDNLink(block.image)} alt={block.alt ?? ""} style={{ maxWidth: "100%", alignSelf: "center" }} />;
+    }
+
+    if (isHidden(block, currentUser.username)) {
+      return null;
+    }
+
+    const value = answers[block.id] ?? "";
+
+    if (block.questionType === "checkbox") {
+      return (
+        <FormControlLabel
+          key={block.id}
+          label={block.label}
+          control={<Checkbox checked={value === "true"} onChange={(e) => setAnswer(block.id, e.target.checked ? "true" : "")} />}
+        />
+      );
+    }
+
+    if (block.questionType === "select") {
+      const options = block.graduationOptions
+        ? graduationOptions().map((d) => ({ value: d, label: d }))
+        : (block.options ?? []).map(parseOption);
+      return (
+        <TextField
+          key={block.id}
+          select
+          label={block.label}
+          required={block.required}
+          value={value}
+          onChange={(e) => setAnswer(block.id, e.target.value)}
+        >
+          {options.map((o) => (
+            <MenuItem value={o.value} key={o.value}>{o.label}</MenuItem>
+          ))}
+        </TextField>
+      );
+    }
+
+    return (
+      <Stack key={block.id} spacing={1}>
+        <TextField
+          label={block.label}
+          required={block.required}
+          value={value}
+          onChange={(e) => setAnswer(block.id, e.target.value)}
+        />
+        {(block.suggestions?.length ?? 0) > 0 && (
+          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" sx={{ pl: 3 }}>
+            <Typography variant="body2" fontSize="13px">Quick fill:</Typography>
+            {block.suggestions?.map((s) => (
+              <Chip key={s} label={s} onClick={() => setAnswer(block.id, s)} />
+            ))}
+          </Stack>
+        )}
+      </Stack>
+    );
+  }
 
   return (
-    <Stack spacing={3} sx={{ maxWidth: 715, mx: "auto", mt: 8 }}>
+    <Stack spacing={3} sx={{ maxWidth: 715, mx: "auto", mt: 8, mb: 12 }}>
       <title>{`Signup | ${makeTheme.title}`}</title>
-      <Typography variant="h3">Welcome to <Typography variant="h3" display={"inline"} color="primary" fontWeight={"bold"}>Make @ RIT!</Typography></Typography>
-      <Typography variant="body1">
-        Make is the gateway to accessing trainings and equipment at the <b>SHED</b>, RIT's largest makerspace.
-        Join a community of creative thinkers and makers, and use our tools and machinery
-        to bring your project to life. <Link
-          href="https://docs.make.rit.edu/%E2%80%8BPolicies%20%26%20Guidances/Makerspace%20Policies/"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Read about our policies here!
-        </Link>
-      </Typography>
-
-      <Typography variant="body1">
-        Before you get started, please answer a few questions to finish setting
-        up your account.
-      </Typography>
-
-      <Stack direction="row" spacing={4}>
-        <StyledFakeTextField>{`${currentUser.firstName} ${currentUser.lastName}`}</StyledFakeTextField>
-      </Stack>
-
-      <Stack spacing={1}>
-        <TextField
-          label="Pronouns"
-          value={pronouns}
-          onChange={(e) => setPronouns(e.target.value)}
-        />
-        <Stack
-          direction="row"
-          spacing={1}
-          alignItems="center"
-          sx={{ pl: 3 }}
-        >
-          <Typography variant="body2" fontSize="13px">
-            Quick fill:
-          </Typography>
-          <Chip label="He / Him" onClick={() => setPronouns("He / Him")} />
-          <Chip label="She / Her" onClick={() => setPronouns("She / Her")} />
-          <Chip label="They / Them" onClick={() => setPronouns("They / Them")} />
+      {preview && <Alert severity="info">Preview of the sign-up page as new users see it. Nothing you enter here is saved.</Alert>}
+      <RequestWrapper loading={formResult.loading} error={formResult.error} minHeight={100}>
+        <Stack spacing={3}>
+          {blocks.map(renderBlock)}
         </Stack>
-      </Stack>
-
-      <TextField
-        select
-        label="College"
-        value={college}
-        hidden={IS_FACULTY_REGEX.test(currentUser.ritUsername)}
-        onChange={(e) => setCollege(e.target.value)}
-        sx={{ mt: 8, display: (IS_FACULTY_REGEX.test(currentUser.ritUsername) ? "none" : null) }}
-      >
-        {COLLEGES.map((c) => (
-          <MenuItem value={c.split(" ")[0]} key={c}>
-            {c}
-          </MenuItem>
-        ))}
-      </TextField>
-
-      <TextField
-        select
-        label="Expected Graduation"
-        value={expectedGraduation}
-        onChange={(e) => setExpectedGraduation(e.target.value)}
-        sx={{ mt: 4, display: (IS_FACULTY_REGEX.test(currentUser.ritUsername) ? "none" : null) }}
-        hidden={IS_FACULTY_REGEX.test(currentUser.ritUsername) ? true : undefined} //Only if faculty/staff
-      >
-        {generateGradDates().map((d) => (
-          <MenuItem value={d} key={d}>
-            {d}
-          </MenuItem>
-        ))}
-      </TextField>
+      </RequestWrapper>
 
       <Button
         loading={result.loading}
         size="large"
         variant="contained"
         onClick={handleSubmit}
+        disabled={formResult.loading || !!formResult.error}
         sx={{ alignSelf: "flex-end" }}
       >
         Start making!

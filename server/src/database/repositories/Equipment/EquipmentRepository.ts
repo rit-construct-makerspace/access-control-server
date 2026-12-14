@@ -9,6 +9,7 @@ import { EquipmentInput } from "../../../graphql/schemas/equipmentSchema.js";
 import * as ModuleRepo from "../Training/ModuleRepository.js";
 import * as HoldsRepo from "../Holds/HoldsRepository.js";
 import * as UserRepo from "../Users/UserRepository.js";
+import { applyOrder, nextSortOrder } from "../ordering.js";
 
 /**
  * fetch every Equipment entry
@@ -27,7 +28,8 @@ export async function getEquipment(): Promise<EquipmentRow[]> {
 export async function getEquipmentWhereArchived(archived: boolean): Promise<EquipmentRow[]> {
   return knex("Equipment")
     .select()
-    .where({ archived: archived });
+    .where({ archived: archived })
+    .orderBy([{ column: "sortOrder", order: "asc" }, { column: "name", order: "asc" }, { column: "id", order: "asc" }]);
 }
 
 /**
@@ -104,7 +106,8 @@ export async function getEquipmentWithRoomID(
     .select()
     .where({
       roomID: roomID,
-    });
+    })
+    .orderBy([{ column: "sortOrder", order: "asc" }, { column: "name", order: "asc" }, { column: "id", order: "asc" }]);
 }
 
 /**
@@ -118,7 +121,8 @@ export async function getModulesByEquipment(
   return await knex("ModulesForEquipment")
     .join("TrainingModule", "TrainingModule.id", "ModulesForEquipment.moduleID")
     .select("TrainingModule.*")
-    .where("ModulesForEquipment.equipmentID", equipmentID);
+    .where("ModulesForEquipment.equipmentID", equipmentID)
+    .orderBy("ModulesForEquipment.id", "asc");
 }
 
 /**
@@ -257,6 +261,15 @@ export async function updateModules(
   }
 }
 
+export async function setReservationForm(id: number, reservationForm: string, reservationLeadDays?: number, reservationAutoApprove?: boolean): Promise<EquipmentRow> {
+  await knex("Equipment").where("id", id).update({
+    reservationForm,
+    ...(reservationLeadDays === undefined ? {} : { reservationLeadDays }),
+    ...(reservationAutoApprove === undefined ? {} : { reservationAutoApprove })
+  });
+  return getEquipmentByID(id);
+}
+
 /**
  * Update an equipment entry
  * @param id the ID of the existing equipment
@@ -300,6 +313,7 @@ export async function addEquipment(
       name: equipment.name,
       roomID: equipment.roomID,
       archived: true,
+      sortOrder: await nextSortOrder("Equipment", { roomID: equipment.roomID }),
       imageUrl: equipment.imageUrl ?? undefined,
       sopUrl: equipment.sopUrl ?? undefined,
       notes: equipment.notes ?? undefined,
@@ -314,4 +328,15 @@ export async function addEquipment(
     await addModulesToEquipment(id.id, equipment.moduleIDs);
 
   return await getEquipmentByID(id.id);
+}
+/**
+ * Set the display order of equipment within a room
+ * @param roomID the room the equipment belongs to
+ * @param ids equipment IDs in the order they should appear
+ * @returns the room's equipment in their new order
+ */
+export async function reorderEquipmentInRoom(roomID: number, ids: number[]): Promise<EquipmentRow[]> {
+  const current = (await getEquipmentWithRoomID(roomID, false)).map((e) => e.id);
+  await applyOrder("Equipment", current, ids);
+  return getEquipmentWithRoomID(roomID, false);
 }

@@ -6,6 +6,9 @@ import RequestWrapper2 from "../../common/RequestWrapper2";
 import { useState } from "react";
 import AddIcon from '@mui/icons-material/Add';
 import { CREATE_ROOM } from "../../queries/roomQueries";
+import { REORDER_ROOMS } from "../../queries/reorderQueries";
+import ReorderButtons, { moveItem } from "../../common/ReorderButtons";
+import { toast } from "react-toastify";
 import Room from "../../types/Room";
 import RoomCard from "./RoomCard";
 import PrettyModal from "../../common/PrettyModal";
@@ -26,6 +29,10 @@ export default function ManageMakerspacePage() {
   const getMakerspace = useQuery(GET_MAKERSPACE_BY_ID, { variables: { id: makerspaceID } });
 
   const [createRoom] = useMutation(CREATE_ROOM);
+  const [reorderRooms] = useMutation(REORDER_ROOMS, {
+    refetchQueries: [{ query: GET_MAKERSPACE_BY_ID, variables: { id: makerspaceID } }],
+    onError: (error) => toast.error(`Failed to reorder rooms: ${error.message}`),
+  });
 
   const [newRoomName, setNewRoomName] = useState("");
   const [newRoomModal, setNewRoomModal] = useState(false);
@@ -70,7 +77,7 @@ export default function ManageMakerspacePage() {
                   location={space.location}
                   hours={space.hours}
                   imageUrl={space.imageUrl}
-                  docsLink={space.docsLink}
+                  hiddenStaffActions={space.hiddenStaffActions}
                   description={space.description}
                 />
                 <Stack spacing={2} alignItems="center">
@@ -95,8 +102,17 @@ export default function ManageMakerspacePage() {
                     </PrettyModal>
                   </Stack>
                   {
-                    space.rooms.map((room: Room) => (
-                      <RoomCard key={room.id} makerspaceID={space.id} room={room} />
+                    space.rooms.map((room: Room, index: number) => (
+                      <Stack key={room.id} direction="row" alignItems="center" spacing={1} width="100%">
+                        <RoomCard makerspaceID={space.id} room={room} />
+                        <ReorderButtons
+                          index={index}
+                          count={space.rooms.length}
+                          onMove={(from, to) => reorderRooms({
+                            variables: { makerspaceID: space.id, ids: moveItem(space.rooms, from, to).map((r) => r.id) },
+                          })}
+                        />
+                      </Stack>
                     ))
                   }
                 </Stack>
@@ -104,6 +120,7 @@ export default function ManageMakerspacePage() {
               <Stack spacing={2} divider={<Divider orientation="horizontal" flexItem />} width={isMobile ? "100%" : "48%"}>
                 <ManageWelcomReadersCard makerspaceId={Number(makerspaceID)} />
                 <ManageMakerspaceTrainings makerspaceID={Number(makerspaceID)} trainings={space.trainingModules} />
+                <ManageMakerspaceTrainings staff makerspaceID={Number(makerspaceID)} trainings={space.staffTrainingModules ?? []} />
               </Stack>
             </Stack>
           </Stack>

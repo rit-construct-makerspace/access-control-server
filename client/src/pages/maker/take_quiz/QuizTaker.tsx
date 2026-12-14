@@ -1,18 +1,20 @@
 import { useState } from "react";
-import { Module, QuizItemType } from "../../../types/Quiz";
+import { Module, QUESTION_TYPES, QuizItemType } from "../../../types/Quiz";
 import { useImmer } from "use-immer";
 import { Button, Card, CardContent, Stack, Typography } from "@mui/material";
 import Question from "./Question";
 import styled, { css } from "styled-components";
 import { gql } from "@apollo/client";
 import { useMutation } from "@apollo/client/react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { readOrigin } from "../../../common/trainingOrigin";
 import { toast } from "react-toastify";
 import Markdown from "react-markdown";
 import GET_TRAINING_MODULES from "../../../queries/trainingQueries";
 import { useIsMobile } from "../../../common/IsMobileProvider";
 import { GET_CURRENT_USER } from "../../../queries/userQueries";
 import { useMakeTheme } from "../../../common/MakeThemeProvider";
+import { YOUTUBE_IFRAME_PROPS, youtubeEmbedUrl } from "../../../common/youtube";
 
 const StyledDiv = styled.div`
   border-radius: 4px;
@@ -46,9 +48,11 @@ const StyledImageEmbed = styled.img`
 
 const StyledIFrame = styled.iframe`
   border-radius: 4px;
-  align-self: stretch;
+  align-self: center;
   border: none;
-  height: 450px;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  max-width: 800px;
   ${elevationTwoShadow}
 `;
 
@@ -70,11 +74,11 @@ export default function QuizTaker({ module }: QuizTakerProps) {
   const makeTheme = useMakeTheme();
 
   const initialAnswerSheet = module.quiz
-    .filter((item) => item.type === QuizItemType.MultipleChoice || item.type === QuizItemType.Checkboxes)
+    .filter((item) => QUESTION_TYPES.includes(item.type))
     .map((item) => ({ itemID: item.id, optionIDs: [] }));
 
   const answerSheetReq = module.quiz
-    .filter((item) => item.type === QuizItemType.MultipleChoice || item.type === QuizItemType.Checkboxes)
+    .filter((item) => QUESTION_TYPES.includes(item.type))
     .map((item) => ({ itemID: item.id, reqCount: item.correctAnswers }));
 
   const [answerSheet, setAnswerSheet] = useImmer<AnswerSheet>(initialAnswerSheet);
@@ -134,12 +138,14 @@ export default function QuizTaker({ module }: QuizTakerProps) {
   };
 
   const navigate = useNavigate();
+  const location = useLocation();
+  const { from } = readOrigin(location.state);
 
   const submitAndViewResults = async () => {
     await submitModule({
       variables: { moduleID: module.id, answerSheet },
       refetchQueries: [{ query: GET_CURRENT_USER }, { query: GET_TRAINING_MODULES }],
-      onCompleted() { navigate(`results`); trainingSubmissionAnimation(); }
+      onCompleted() { navigate(`results`, { state: location.state }); trainingSubmissionAnimation(); }
     });
 
   };
@@ -148,7 +154,7 @@ export default function QuizTaker({ module }: QuizTakerProps) {
     if (!window.confirm("Are you sure you want to cancel this quiz? Progress will be lost.")) {
       return;
     }
-    navigate("../maker/training");
+    navigate(from);
     trainingCancelAnimation();
   };
 
@@ -199,6 +205,8 @@ export default function QuizTaker({ module }: QuizTakerProps) {
               </Typography>
             );
           case QuizItemType.MultipleChoice:
+          case QuizItemType.PictureChoice:
+          case QuizItemType.Dropdown:
             return (
               <Question
                 selectedOptionIDs={selectedOptionIDs}
@@ -209,6 +217,7 @@ export default function QuizTaker({ module }: QuizTakerProps) {
               />
             );
           case QuizItemType.Checkboxes:
+          case QuizItemType.PictureCheckboxes:
             return (
               <Question
                 selectedOptionIDs={selectedOptionIDs}
@@ -228,7 +237,7 @@ export default function QuizTaker({ module }: QuizTakerProps) {
               />
             );
           case QuizItemType.YoutubeEmbed:
-            return <StyledIFrame key={quizItem.id} src={`https://www.youtube.com/embed/${quizItem.text}`} />;
+            return <StyledIFrame key={quizItem.id} src={youtubeEmbedUrl(quizItem.text)} {...YOUTUBE_IFRAME_PROPS} />;
           case QuizItemType.PdfEmbed:
             return (
               <StyledDiv>

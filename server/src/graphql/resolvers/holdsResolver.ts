@@ -4,6 +4,7 @@ import * as UsersRepo from "../../database/repositories/Users/UserRepository.js"
 import { createUnassocaitedAuditLog } from "../../database/repositories/AuditLogs/AuditLogRepository.js";
 import { getUsersFullName } from "../../database/repositories/Users/UserRepository.js";
 import { HoldRow } from "../../database/knex/tables.js";
+import { getUserEmail } from "../../users/userEmail.js";
 import { send_hold_placed_email } from "../../integrations/email/email.js";
 
 const HoldsResolvers = {
@@ -52,7 +53,7 @@ const HoldsResolvers = {
         );
 
         await UsersRepo.setActiveHold(Number(args.userID), true)
-        send_hold_placed_email(userWithHold.ritUsername + "@rit.edu", args.description);
+        send_hold_placed_email(getUserEmail(userWithHold), args.description);
         return HoldsRepo.createHold(user.id, Number(args.userID), args.description);
       }),
 

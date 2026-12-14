@@ -234,7 +234,7 @@ export default function MaintenanceTicketModal(props: TicketModalProps) {
         }
         </Stack>
         <Stack direction={"row"} justifyContent={"space-between"} alignItems={"center"}>
-          <Typography variant="body1">{`Reported by: ${props.ticket.type === MaintenanceTicketType.REPORTED ? props.ticket.creator?.ritUsername ?? "" : "SERVER"}`}</Typography>
+          <Typography variant="body1">{`Reported by: ${props.ticket.type === MaintenanceTicketType.REPORTED ? props.ticket.creator?.username ?? "" : "SERVER"}`}</Typography>
           {
             editing
               ? <Autocomplete
@@ -249,7 +249,7 @@ export default function MaintenanceTicketModal(props: TicketModalProps) {
                   )
                 }
                 options={staffOptions}
-                getOptionLabel={(option) => `${option.firstName} ${option.lastName} (${option.ritUsername})`}
+                getOptionLabel={(option) => `${option.firstName} ${option.lastName} (${option.username})`}
                 value={assigned}
                 onChange={(event, newValue) => (setAssigned(newValue ?? null))}
                 sx={{
@@ -257,7 +257,7 @@ export default function MaintenanceTicketModal(props: TicketModalProps) {
                 }}
               />
               : <Typography variant="body1">
-                {`Assigned to: ${props.ticket.assigned ? props.ticket.assigned.ritUsername : "No one"}`}
+                {`Assigned to: ${props.ticket.assigned ? props.ticket.assigned.username : "No one"}`}
               </Typography>
           }
         </Stack>
@@ -361,7 +361,7 @@ export default function MaintenanceTicketModal(props: TicketModalProps) {
         }
         {
           props.ticket.imageUrl
-            ? <StyledImg src={makeCDNLink(props.ticket.imageUrl, "user-uploads/")} />
+            ? <StyledImg src={makeCDNLink(props.ticket.imageUrl)} />
             : null
         }
         <Stack direction={"row"} width={"100%"} justifyContent={"space-between"}>

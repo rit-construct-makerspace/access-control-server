@@ -21,7 +21,7 @@ export async function purgeExpiredPassedModules(): Promise<number> {
 export async function getPassedTrainingsDaysAgo(days: number): Promise<{ email: string, moduleIds: number[], moduleNames: string[] }[]> {
   const result = await knex.raw(`
 select
-	CONCAT(u."ritUsername", '@rit.edu') as email,
+	COALESCE(u."email", CASE WHEN u."username" LIKE '%@%' THEN u."username" ELSE u."username" || '@rit.edu' END) as email,
 	array_agg(pm."moduleID") as "moduleIds", 
 	array_agg(tm."name") as "moduleNames"
 from "PassedModules" pm 
@@ -29,7 +29,7 @@ left join "Users" u on pm."userID" = u.id
 left join "TrainingModule" tm on pm."moduleID"  = tm.id 
 where "passedDate" <= NOW() - INTERVAL '${days} days' 
 and tm.expires is true
-group by u."ritUsername";`)
+group by u."username", u."email";`)
 
   return result.rows;
 }

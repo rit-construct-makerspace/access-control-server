@@ -26,13 +26,13 @@ export function getUsersFullName(user: UserRow) {
  */
 export async function getUsers(searchText?: string): Promise<UserRow[]> {
   if (!searchText || searchText.trim().length === 0) {
-    return knex("Users").select().orderBy("ritUsername", "ASC");
+    return knex("Users").select().orderBy("username", "ASC");
   }
   const expandedSearchText = `%${searchText}%`;
   return knex("Users").select()
     .whereRaw(`"firstName" || ' ' || "lastName" ilike ?`, expandedSearchText)
-    .orWhereILike("ritUsername", expandedSearchText)
-    .orderBy("ritUsername", "ASC");
+    .orWhereILike("username", expandedSearchText)
+    .orderBy("username", "ASC");
 }
 
 /**
@@ -42,13 +42,13 @@ export async function getUsers(searchText?: string): Promise<UserRow[]> {
  */
 export async function getUsersLimit(searchText?: string): Promise<UserRow[]> {
   if (!searchText || searchText.trim().length === 0) {
-    return knex("Users").select().orderBy("ritUsername", "ASC").limit(100);
+    return knex("Users").select().orderBy("username", "ASC").limit(100);
   }
   const expandedSearchText = `%${searchText}%`;
   return knex("Users").select()
     .whereRaw(`"firstName" || ' ' || "lastName" ilike ?`, expandedSearchText)
-    .orWhereILike("ritUsername", expandedSearchText)
-    .orderBy("ritUsername", "ASC").limit(100);
+    .orWhereILike("username", expandedSearchText)
+    .orderBy("username", "ASC").limit(100);
 }
 
 /**
@@ -79,16 +79,26 @@ export async function getUserByIDOrUndefined(userID: number): Promise<UserRow | 
 
 /**
  * Fetch a user by their username
- * @param ritUsername the unique username of a user
+ * @param username the unique username of a user
  * @returns the user object
  */
-export async function getUserByRitUsername(
-  ritUsername: string
+export async function getUserByUsername(
+  username: string
 ): Promise<UserRow | undefined> {
-  if (!ritUsername) {
+  if (!username) {
     return undefined;
   }
-  return knex("Users").first().where("ritUsername", ritUsername);
+  return knex("Users").first().where("username", username);
+}
+
+/**
+ * Fetch a user by their (case insensitive) email
+ */
+export async function getUserByEmail(email: string): Promise<UserRow | undefined> {
+  if (!email) {
+    return undefined;
+  }
+  return knex("Users").first().whereRaw('LOWER("email") = ?', [email.toLowerCase()]);
 }
 
 /**
@@ -109,12 +119,12 @@ export async function getUserByCardTagID(
 }
 
 /**
- * Fetch User by either ritUsername or cardTagID
- * @param value represents either ritUsername or cardTagID
+ * Fetch User by either username or cardTagID
+ * @param value represents either username or cardTagID
  * @returns matching User or undefined if none
  */
 export async function getUserByUsernameOrUID(value: string): Promise<UserRow | undefined> {
-  return await knex("Users").select().where({ ritUsername: value }).orWhere({ cardTagID: value }).first();
+  return await knex("Users").select().where({ username: value }).orWhere({ cardTagID: value }).first();
 }
 
 /**
@@ -125,11 +135,52 @@ export async function getUserByUsernameOrUID(value: string): Promise<UserRow | u
 export async function createUser(user: {
   firstName: string;
   lastName: string;
-  ritUsername: string;
+  username: string;
+  email?: string | null;
 }): Promise<UserRow> {
   const accountID = await CurrencyAccountRepo.createAccount();
-  const [newID] = await knex("Users").insert({ ...user, accountID: accountID }, "id");
-  return await getUserByID(newID.id);
+  try {
+    const [newID] = await knex("Users").insert({ ...user, accountID: accountID }, "id");
+    return await getUserByID(newID.id);
+  } catch (e) {
+    // Don't leave an account behind that no user owns
+    await knex("CurrencyAccounts").where({ id: accountID }).del();
+    throw e;
+  }
+}
+
+/**
+ * Create an unclaimed user: an account made ahead of time for someone who hasn't logged in yet.
+ * It can hold credits, staff permissions and a card tag until they claim it by logging in.
+ * @param email the email the person will log in with
+ */
+export async function createUnclaimedUser(email: string): Promise<UserRow> {
+  const normalized = email.trim().toLowerCase();
+  const accountID = await CurrencyAccountRepo.createAccount();
+  try {
+    const [newID] = await knex("Users").insert({
+      firstName: normalized,
+      lastName: "",
+      email: normalized,
+      claimed: false,
+      accountID,
+    }, "id");
+    return await getUserByID(newID.id);
+  } catch (e) {
+    // Don't leave an account behind that no user owns
+    await knex("CurrencyAccounts").where({ id: accountID }).del();
+    throw e;
+  }
+}
+
+/** Claim an unclaimed user on their first login, taking the identity reported by the login provider */
+export async function claimUser(
+  userID: number,
+  profile: { firstName: string; lastName: string;   username: string; email?: string | null }
+): Promise<UserRow> {
+    const { email, ...rest } = profile;
+    await knex("Users").where({ id: userID }).update({ ...rest, ...(email ? { email } : {}), claimed: true });
+  return await getUserByID(userID);
 }
 
 /**
@@ -165,6 +216,36 @@ export async function updateStudentProfile(args: {
 }
 
 /**
+ * Complete a user's setup from their (already validated) sign-up form answers
+ * @param args.profile values for built-in profile columns; fields the form doesn't ask about are left alone
+ * @param args.answers every answer, keyed by sign-up form block id
+ */
+export async function completeSignup(args: {
+  userID: number;
+  profile: { pronouns?: string; preferredName?: string | null };
+  answers: Record<string, string>;
+}): Promise<UserRow> {
+  const user = await getUserByID(args.userID);
+
+  if (!user.setupComplete) {
+    await createUnassocaitedAuditLog("{user} has joined The SHED!",
+      "server",
+      {
+        id: args.userID,
+        label: getUsersFullName(user),
+      });
+  }
+
+  await knex("Users").where({ id: args.userID }).update({
+    ...args.profile,
+    signupAnswers: JSON.stringify(args.answers) as unknown as Record<string, string>,
+    setupComplete: true,
+  });
+
+  return getUserByID(args.userID);
+}
+
+/**
  * Update a user's first and last name
  * @param id ID of the User entry
  * @param firstName new first name
@@ -173,6 +254,11 @@ export async function updateStudentProfile(args: {
 export async function updateUserName(id: number, firstName: string, lastName: string) {
   await knex("Users").update({ firstName, lastName }).where({ id });
   await createUnassocaitedAuditLog("{user}'s profile info has been automatically updated", "server", { id: id, label: (firstName + " " + lastName) });
+}
+
+/** Store the contact email reported by the sign-in provider */
+export async function updateUserEmail(id: number, email: string) {
+  await knex("Users").update({ email }).where({ id });
 }
 
 /**
@@ -209,6 +295,18 @@ export async function setNotes(
   notes: string
 ): Promise<UserRow> {
   await knex("Users").where({ id: userID }).update("notes", notes);
+  return await getUserByID(userID);
+}
+
+/** Sets (or clears, with null) the name the user prefers to be shown by */
+export async function setPreferredName(userID: number, preferredName: string | null): Promise<UserRow> {
+  await knex("Users").where({ id: userID }).update({ preferredName });
+  return await getUserByID(userID);
+}
+
+/** Sets (or clears, with null) the user's profile picture */
+export async function setProfilePicture(userID: number, fileID: string | null): Promise<UserRow> {
+  await knex("Users").where({ id: userID }).update({ profilePictureID: fileID });
   return await getUserByID(userID);
 }
 

@@ -187,7 +187,7 @@ export default function NewThemePage() {
                     </Card>
                     : <Box height={"72px"} width={"288px"}>
                       <AppBar sx={{ position: "relative" }}>
-                        <StyledImg width={"100%"} src={makeCDNLink(logo, "user-uploads/")} />
+                        <StyledImg width={"100%"} src={makeCDNLink(logo)} />
                       </AppBar>
                     </Box>
                 }

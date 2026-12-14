@@ -9,6 +9,7 @@ import ThemedMarkdown from "./ThemedMarkdown";
 import { memo } from "react";
 import { makeCDNLink } from "./ImageFinder.js";
 import EquipmentTrainingModal from "./EquipmentTrainingModal";
+import { useBranding } from "./BrandingProvider";
 
 interface EquipmentCardProps {
   equipment: Equipment;
@@ -32,6 +33,7 @@ const EquipmentCard = memo(function EquipmentCard(props: EquipmentCardProps) {
   const user = useCurrentUser();
   const navigate = useNavigate();
   const theme = useTheme();
+  const branding = useBranding();
   const isPriviledged = props.staffMode;
   const hasApprovedAccessCheck: boolean = user.accessChecks.some((ac) => Number(ac.equipmentID) === Number(props.equipment.id) && ac.approved)
 
@@ -62,7 +64,7 @@ const EquipmentCard = memo(function EquipmentCard(props: EquipmentCardProps) {
                 <Box width="200px" height="200px">
                   <CardMedia
                     component="img"
-                    image={makeCDNLink(props.equipment.imageUrl, "user-uploads/")}
+                    image={makeCDNLink(props.equipment.imageUrl)}
                     alt={`Picture of ${props.equipment.name}`}
                     sx={{ width: "200px", height: "200px", backgroundColor: "lightgray" }}
                   />
@@ -123,7 +125,7 @@ const EquipmentCard = memo(function EquipmentCard(props: EquipmentCardProps) {
                     >
                       <Stack height={props.isMobile ? undefined : "100%"} justifyContent="center" alignItems="center" direction={props.isMobile ? "row" : "column"} spacing={props.isMobile ? 1 : undefined}>
                         <Typography variant="subtitle1" align="center" fontWeight="bold">
-                          Machines Available{props.isMobile ? ":" : ""}
+                          {props.equipment.isLoanerTool ? "Tools" : "Machines"} Available{props.isMobile ? ":" : ""}
                         </Typography>
                         <Typography variant="subtitle1" align="center">
                           {`${props.equipment.numAvailable} / ${props.equipment.numAvailable + props.equipment.numInUse}`}
@@ -137,17 +139,29 @@ const EquipmentCard = memo(function EquipmentCard(props: EquipmentCardProps) {
           </Stack>
           {/* Desc && reservation only? && learn more */}
           <Stack justifyContent={"space-between"} height={"inherit"}>
-            <ThemedMarkdown>{props.equipment.notes}</ThemedMarkdown>
+            <Box sx={{ "& p:not(:last-child)": { marginBottom: "0.5em" }, "& p + p": { marginTop: 0 } }}>
+              <ThemedMarkdown>{props.equipment.notes}</ThemedMarkdown>
+            </Box>
             <Stack direction={"row"} justifyContent={"space-between"} alignItems={"center"}>
               {
                 props.equipment.byReservationOnly ? (
                   <Typography variant="subtitle1" textAlign={props.isMobile ? "center" : undefined}>
-                    Reservation only. Email{" "}
-                    <Link href={"mailto:make@rit.edu"} target={"_blank"}>
-                      {" "}
-                      make@rit.edu{" "}
-                    </Link>{" "}
-                    to schedule.
+                    Reservation only.
+                    {
+                      props.equipment.schedulable ? (
+                        hasNotTakenModule ? " Complete Trainings to Reserve."
+                        : props.equipment.requiresInPerson && !hasApprovedAccessCheck ? " Complete Sign-Off to Reserve."
+                        : null
+                      )
+                      : branding.contactEmail === "" ? " Contact staff to schedule." : <>
+                        {" "}Email{" "}
+                        <Link href={`mailto:${branding.contactEmail}`} target={"_blank"}>
+                          {" "}
+                          {branding.contactEmail}{" "}
+                        </Link>{" "}
+                        to schedule.
+                      </>
+                    }
                   </Typography>
                 ) : <Typography />
               }

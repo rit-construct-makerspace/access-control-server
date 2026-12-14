@@ -7,12 +7,17 @@ import { GET_NUM_USERS, GET_USERS_LIMIT, PartialUser } from "../../../queries/us
 import RequestWrapper from "../../../common/RequestWrapper";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useMakeTheme } from "../../../common/MakeThemeProvider";
+import { useCurrentUser } from "../../../common/CurrentUserProvider";
+import { isStaff } from "../../../common/PrivilegeUtils";
+import AddPersonDialog from "./AddPersonDialog";
 
 export default function UsersPage() {
   const { makerspaceID } = useParams<{ makerspaceID: string }>();
   const { search } = useLocation();
   const navigate = useNavigate();
   const makeTheme = useMakeTheme();
+  const currentUser = useCurrentUser();
+  const [addOpen, setAddOpen] = useState(false);
 
   const [query, queryResult] = useLazyQuery(GET_USERS_LIMIT);
   const numUsersResult = useQuery(GET_NUM_USERS);
@@ -68,7 +73,14 @@ export default function UsersPage() {
           onSubmit={() => setUrlParam("q", searchText)}
         />
         <Button onClick={(_e) => setUrlParam("q", searchText)} variant="contained" color="primary">Search</Button>
+        <Box flex={1} />
+        {isStaff(currentUser) && <Button variant="outlined" onClick={() => setAddOpen(true)}>Add Person</Button>}
       </Stack>
+      <AddPersonDialog
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        onCreated={(id) => navigate(`/makerspace/${makerspaceID}/people/` + id)}
+      />
 
       <RequestWrapper
         loading={queryResult.loading}

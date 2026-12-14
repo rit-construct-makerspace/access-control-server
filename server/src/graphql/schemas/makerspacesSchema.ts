@@ -12,6 +12,7 @@ export interface MakerspaceInput {
   description: string;
   docsLink: string;
   imageUrl: string;
+  hiddenStaffActions?: string | null;
 }
 
 export const MakerspacesTypeDefs = gql`
@@ -22,11 +23,13 @@ export const MakerspacesTypeDefs = gql`
     location: String
     description: String
     docsLink: String
+    hiddenStaffActions: String!
     rooms: [Room]
     hours: [MakerspaceHours]
     items: [InventoryItem]
     imageUrl: String
     trainingModules: [TrainingModule]
+    staffTrainingModules: [TrainingModule]
     devices: [Device]
     genericDevices: [Device]
     cores: [Core]
@@ -40,6 +43,7 @@ export const MakerspacesTypeDefs = gql`
     description: String
     docsLink: String
     imageUrl: String
+    hiddenStaffActions: String
   }
 
   extend type Query {
@@ -52,8 +56,11 @@ export const MakerspacesTypeDefs = gql`
     deleteMakerspace(id: ID!): Makerspace
     addMakerspace(name: String!): Makerspace
     archiveMakerspace(id: ID!): Makerspace
+    reorderMakerspaces(ids: [ID!]!): [Makerspace]
     updateMakerspace(id: ID!, newMakerspace: MakerspaceInput): Makerspace
     addTrainingToMakerspace(makerspaceID: ID!, moduleID: ID!): [TrainingModule]
     removeTrainingFromMakerspace(makerspaceID: ID!, moduleID: ID!): [TrainingModule]
+    addStaffTrainingToMakerspace(makerspaceID: ID!, moduleID: ID!): [TrainingModule]
+    removeStaffTrainingFromMakerspace(makerspaceID: ID!, moduleID: ID!): [TrainingModule]
   }
 `;

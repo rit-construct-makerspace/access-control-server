@@ -33,6 +33,8 @@ export interface AuditLogRow {
 export interface EquipmentRow {
   /**  Primary Key */
   id: number;
+  /** Explicit display order within the room, ascending */
+  sortOrder?: number;
   /** human readable name of the equipment */
   name: string;
   /** date the equipment was added to the system */
@@ -66,6 +68,11 @@ export interface EquipmentRow {
   signOffUrl: string;
   /** The subname that appears under the main name */
   subName: string;
+  /** JSON list of ReservationBlocks shown beside the reservation calendar */
+  reservationForm: string;
+  reservationLeadDays: number;
+  /** Approve reservations automatically when they are conflict-free and within open hours */
+  reservationAutoApprove: boolean;
 }
 
 /**
@@ -188,6 +195,8 @@ export interface RoomSwipeRow {
 
 export interface RoomRow {
   id: number;
+  /** Explicit display order, ascending */
+  sortOrder?: number;
   name: string;
   archived: boolean;
   makerspaceID: number | null;
@@ -233,6 +242,8 @@ export interface TrainingModuleItem {
   text: string;
   options?: ModuleItemOption[];
   correctAnswers?: number;
+  /** Question is collected for statistics only and excluded from grading */
+  ungraded?: boolean;
   hint: string;
   affirmation: string;
 }
@@ -275,8 +286,10 @@ export interface UserRow {
   college: string;
   /** Whether or not the user has completely gone through setup yet */
   setupComplete: boolean;
-  /** the username used to identify a person through shib/email */
-  ritUsername: string;
+  /** the username used to identify a person through shib/email. Null for unclaimed accounts until their first login */
+  username: string | null;
+  /** Address used to contact the user; kept separate from username. Null until first login after the migration */
+  email: string | null;
   /** An archived user is a user who at one point had access to make/machine shops but has since graduated and lost access*/
   archived: boolean;
   /** The RFID Unique ID used to identify a user at a card reader */
@@ -294,6 +307,13 @@ export interface UserRow {
    * false: never archive no matter what role the user has
    */
   forceArchive: boolean | null;
+  /** UploadedFiles id of the user's profile picture. Null falls back to initials */
+  profilePictureID: string | null;
+  preferredName: string | null;
+  /** Answers to the sign-up form, keyed by block id */
+  signupAnswers: Record<string, string>;
+  /** False for accounts created ahead of time that nobody has logged in to yet */
+  claimed: boolean;
 }
 
 export interface ReaderRow {
@@ -330,8 +350,67 @@ export interface ReaderLogRow {
   log: object;
 }
 
+export interface HomeCardRow {
+  id: number;
+  title: string;
+  description: string;
+  imageUrl: string | null;
+  linkUrl: string | null;
+  date: string | null;
+}
+
+export type ChecklistTrigger = "ON_OPENING" | "ON_CLOSING";
+export type ChecklistRunStatus = "OPEN" | "COMPLETED" | "EXPIRED";
+
+export interface ChecklistTemplateRow {
+  id: number;
+  makerspaceID: number;
+  name: string;
+  trigger: ChecklistTrigger;
+  everyDays: number;
+  startDate: string;
+  active: boolean;
+  createdAt: Date;
+}
+
+export interface ChecklistTemplateTaskRow {
+  id: number;
+  templateID: number;
+  description: string;
+  position: number;
+  archived: boolean;
+}
+
+export interface ChecklistRunRow {
+  id: number;
+  templateID: number | null;
+  makerspaceID: number;
+  name: string;
+  trigger: ChecklistTrigger;
+  scheduledFor: string;
+  availableAt: Date;
+  dueAt: Date | null;
+  status: ChecklistRunStatus;
+  completedAt: Date | null;
+  completedByUserID: number | null;
+  taskCount: number;
+  completedTaskCount: number;
+}
+
+export interface ChecklistRunTaskRow {
+  id: number;
+  runID: number;
+  templateTaskID: number | null;
+  description: string;
+  position: number;
+  completedAt: Date | null;
+  completedByUserID: number | null;
+}
+
 export interface AnnouncementRow {
   id: number;
+  /** Explicit display order, ascending */
+  sortOrder?: number;
   title: string;
   description: string;
 }
@@ -364,6 +443,8 @@ export interface AccessCheckRow {
 export interface MakerspaceRow {
   /** Primary Key */
   id: number;
+  /** Explicit display order, ascending */
+  sortOrder?: number;
   /** A human readable name for the makerspace */
   name: string;
   /** Quick blurb explaining what happens in this makerspace */
@@ -374,6 +455,8 @@ export interface MakerspaceRow {
   description: string
   /** Link to the documentation page for this makerspace */
   docsLink: string;
+  /** Comma separated staff action keys hidden from this makerspace's staff bar */
+  hiddenStaffActions: string;
   /** CDN Image Identifier */
   imageUrl: string;
   /** If true, this makerspace is out of use and can't be visited. It is effecively deleted  */
@@ -404,6 +487,7 @@ export interface ToolItemTypesRow {
   checkinNote: string;
   allowCheckout: boolean;
   imageUrl: string;
+  equipmentID: number | null;
 }
 
 export interface ToolItemInstancesRow {
@@ -480,6 +564,11 @@ export interface ModulesForMakerspacesRow {
   moduleID: number;
 }
 
+export interface StaffModulesForMakerspacesRow {
+  makerspaceID: number;
+  moduleID: number;
+}
+
 export interface SpecialHoursRow {
   day: Date;
   makerspaceID: number;
@@ -514,8 +603,8 @@ export interface CurrencyAccountsRow {
 export interface OrganizationsRow {
   /** Primary Key */
   id: number;
-  /** RIT Username of the organization */
-  username: string;
+  /** Unique contact email of the organization; receipts and notices are sent here */
+  email: string;
   /** Human readable name for the organization */
   displayname: string;
   /** Notes about the organization for staff */
@@ -533,7 +622,7 @@ export interface CurrencyLedgerRow {
   accountID: number | null;
   /** Type of currency this transaction used */
   currencyType: CurrencyType;
-  /** ritUsername type string that this was applied against */
+  /** username type string that this was applied against */
   owner: string;
   /** the transaction entry that this exchange of money corresponsd to */
   transactionEntryId: number;
@@ -626,6 +715,8 @@ export interface ReservationRow {
   approved: boolean;
   start: string; // ISO 8601 date string, gotten via Date.toISOString()
   end: string; // ^
+  /** JSON list of ReservationAnswers to the equipment's reservation form */
+  answers: string;
 }
 
 export enum MaintenanceTicketTimeUnit {
@@ -777,8 +868,89 @@ export interface ThemeRow {
   default: boolean;
 }
 
+export interface SignupFormRow {
+  id: number;
+  blocks: object;
+}
+
+export interface SiteBrandingRow {
+  id: number;
+  overrides: object;
+}
+
+export interface EmailTemplateRow {
+  key: string;
+  subject: string;
+  body: string;
+}
+
+export interface UploadedFileRow {
+  id: string;
+  contentType: string;
+  data: Buffer;
+  createdAt: Date;
+}
+
+export interface ShiftTagRow {
+  id: number;
+  makerspaceID: number;
+  name: string;
+}
+
+export interface UserShiftTagRow {
+  userID: number;
+  tagID: number;
+}
+
+export type ShiftRepeat = "WEEKLY";
+
+export interface ShiftSeriesRow {
+  id: number;
+  makerspaceID: number;
+  repeat: ShiftRepeat;
+  repeatUntil: Date;
+  createdAt: Date;
+}
+
+export interface ShiftRow {
+  id: number;
+  makerspaceID: number;
+  seriesID: number | null;
+  title: string;
+  notes: string;
+  startTime: Date;
+  endTime: Date;
+  /** If set, only staff with this tag may claim the shift (managers may always assign) */
+  requiredTagID: number | null;
+}
+
+export type ShiftAssignmentStatus = "pending" | "accepted";
+
+export interface ShiftAssignmentRow {
+  id: number;
+  shiftID: number;
+  userID: number;
+  startTime: Date;
+  endTime: Date;
+  status: ShiftAssignmentStatus;
+}
+
+export interface ShiftCalendarTokenRow {
+  /** Primary Key */
+  userID: number;
+  /** Unguessable secret embedded in the user's calendar subscription URL */
+  token: string;
+  createdAt: Date;
+}
+
 declare module "knex/types/tables.js" {
   interface Tables {
+    ShiftTags: ShiftTagRow;
+    UserShiftTags: UserShiftTagRow;
+    ShiftSeries: ShiftSeriesRow;
+    Shifts: ShiftRow;
+    ShiftAssignments: ShiftAssignmentRow;
+    ShiftCalendarTokens: ShiftCalendarTokenRow;
     AuditLogs: AuditLogRow;
     Equipment: EquipmentRow;
     EquipmentInstances: EquipmentInstancesRow;
@@ -810,6 +982,7 @@ declare module "knex/types/tables.js" {
     PassedModules: PassedModulesRow;
     ModulesForRooms: ModulesForRoomsRow;
     ModulesForMakerspaces: ModulesForMakerspacesRow;
+    StaffModulesForMakerspaces: StaffModulesForMakerspacesRow;
     SpecialHours: SpecialHoursRow;
     DefaultHours: DefaultHoursRow;
     CurrencyAccounts: CurrencyAccountsRow;
@@ -832,5 +1005,14 @@ declare module "knex/types/tables.js" {
     UnlockAttemptLogs: UnlockAttemptLogRow;
     FirmwareLocations: FirmwareLocationRow;
     Themes: ThemeRow;
+    SiteBranding: SiteBrandingRow;
+    HomeCards: HomeCardRow;
+    ChecklistTemplates: ChecklistTemplateRow;
+    ChecklistTemplateTasks: ChecklistTemplateTaskRow;
+    ChecklistRuns: ChecklistRunRow;
+    ChecklistRunTasks: ChecklistRunTaskRow;
+    EmailTemplates: EmailTemplateRow;
+    SignupForm: SignupFormRow;
+    UploadedFiles: UploadedFileRow;
   }
 }

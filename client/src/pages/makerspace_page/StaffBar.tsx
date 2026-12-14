@@ -9,12 +9,18 @@ import PaidIcon from '@mui/icons-material/Paid';
 import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import HandymanIcon from '@mui/icons-material/Handyman';
 import RouterIcon from '@mui/icons-material/Router';
+import ChecklistIcon from '@mui/icons-material/Checklist';
 import { ButtonBase, Stack, Typography } from "@mui/material";
 import { useState } from "react";
+import { useQuery } from "@apollo/client/react";
 import { Outlet, useParams } from "react-router-dom";
 import { useCurrentUser } from "../../common/CurrentUserProvider";
+import { useBranding } from "../../common/BrandingProvider";
+import { getHiddenActions } from "../../common/staffActions";
+import { GET_MAKERSPACE_HIDDEN_ACTIONS } from "../../queries/makerspaceQueries";
 import { useIsMobile } from "../../common/IsMobileProvider";
 import { isOnlyTrainer, isStaffFor, isManagerFor } from "../../common/PrivilegeUtils";
 import NavLink from "../../top_nav/NavLink";
@@ -27,6 +33,14 @@ export default function StaffBar() {
   const isPriviledged = isStaffFor(user, Number(makerspaceID));
   const isTrainer = isOnlyTrainer(user);
   const isManager = isManagerFor(user, Number(makerspaceID));
+
+  const branding = useBranding();
+  const hiddenResult = useQuery<{ makerspaceByID: { hiddenStaffActions: string } | null }>(
+    GET_MAKERSPACE_HIDDEN_ACTIONS,
+    { variables: { id: makerspaceID }, skip: makerspaceID === undefined }
+  );
+  const hidden = getHiddenActions(branding.hiddenStaffActions, hiddenResult.data?.makerspaceByID?.hiddenStaffActions);
+  const show = (key: string) => !hidden.has(key);
 
   const [mobileMenu, setMobileMenu] = useState(false);
 
@@ -94,48 +108,98 @@ export default function StaffBar() {
             />
             : null
         }
-        <NavLink
+        {
+          show("trainings")
+            ? <NavLink
           primary={"Trainings"}
           to={`/makerspace/${makerspaceID}/trainings`}
           icon={<SchoolIcon />}
         />
-        <NavLink
+            : null
+        }
+        {
+          show("inventory")
+            ? <NavLink
           primary={"Inventory"}
           to={`/makerspace/${makerspaceID}/inventory`}
           icon={<InventoryIcon />}
         />
-        <NavLink
+            : null
+        }
+        {
+          show("tools")
+            ? <NavLink
           primary={"Tools"}
           to={`/makerspace/${makerspaceID}/tools`}
           icon={<ArchitectureIcon />}
         />
-        <NavLink
+            : null
+        }
+        {
+          show("people")
+            ? <NavLink
           primary={"People"}
           to={`/makerspace/${makerspaceID}/people`}
           icon={<PeopleIcon />}
         />
-        <NavLink
+            : null
+        }
+        {
+          show("organizations")
+            ? <NavLink
           primary={"Orgs"}
           to={`/makerspace/${makerspaceID}/organizations`}
           icon={<AccountBalanceIcon />}
         />
-        <NavLink
+            : null
+        }
+        {
+          show("history")
+            ? <NavLink
           primary={"History"}
           to={`/makerspace/${makerspaceID}/history`}
           icon={<HistoryIcon />}
         />
-        <NavLink
+            : null
+        }
+        {
+          show("maintenance")
+            ? <NavLink
           primary={"Maintenance"}
           to={`/makerspace/${makerspaceID}/maintenance`}
           icon={<HandymanIcon />}
         />
-        <NavLink
+            : null
+        }
+        {
+          show("reservations")
+            ? <NavLink
           primary={"Reservations"}
           to={`/makerspace/${makerspaceID}/reservations`}
           icon={<CalendarMonthIcon />}
         />
+            : null
+        }
+        {
+          show("shifts")
+            ? <NavLink
+          primary={"Shifts"}
+          to={`/makerspace/${makerspaceID}/shifts`}
+          icon={<EventAvailableIcon />}
+        />
+            : null
+        }
         {
           isManager
+            ? <NavLink
+              primary={"To-do Lists"}
+              to={`/makerspace/${makerspaceID}/checklists`}
+              icon={<ChecklistIcon />}
+            />
+            : null
+        }
+        {
+          isManager && show("devices")
             ? <NavLink
               primary={"Devices"}
               to={`/makerspace/${makerspaceID}/devices`}
@@ -144,7 +208,7 @@ export default function StaffBar() {
             : null
         }
         {
-          isManager
+          isManager && show("currency")
             ? <NavLink
               primary={"Finances"}
               to={`/makerspace/${makerspaceID}/currency`}

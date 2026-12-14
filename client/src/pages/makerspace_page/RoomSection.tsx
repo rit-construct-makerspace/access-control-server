@@ -23,7 +23,7 @@ export default function RoomSection(props: RoomSectionProps) {
   const roomEquipment = props.room.equipment;
 
   const filteredEquipment = roomEquipment.filter((equipment: Equipment) => equipment.name.toLowerCase().includes(props.equipmentSearch.toLowerCase()) || equipment.subName.toLowerCase().includes(props.equipmentSearch.toLowerCase()))
-  const sortedEquipment = filteredEquipment.sort((a, b) => (a.name.toLowerCase().localeCompare(b.name.toLowerCase())));
+  const sortedEquipment = filteredEquipment; // order is set explicitly on the server
   const archivedEquipment = sortedEquipment.filter((equipment: Equipment) => equipment.archived);
   const liveEquipment = sortedEquipment.filter((equipment: Equipment) => !equipment.archived);
 

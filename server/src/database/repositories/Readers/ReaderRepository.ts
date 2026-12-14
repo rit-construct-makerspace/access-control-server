@@ -350,6 +350,7 @@ const ReaderCertCAId = 34;
 export async function getReaderCertCA(): Promise<TextFieldRow | undefined> {
     return await knex("TextFields").select().where({ id: ReaderCertCAId }).first();
 }
-export async function setReaderCertCA(value: string): Promise<number> {
-    return await knex("TextFields").update({ value }).where({ id: ReaderCertCAId });
+export async function setReaderCertCA(value: string): Promise<void> {
+    // upsert: the row may not exist on a fresh database
+    await knex("TextFields").insert({ id: ReaderCertCAId, value }).onConflict("id").merge();
 }

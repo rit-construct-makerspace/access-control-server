@@ -29,7 +29,7 @@ export const GET_RESERVATIONS_FLEXIBLY = gql`
         id
         firstName
         lastName
-        ritUsername
+        username
       }
       equipment {
         id
@@ -38,29 +38,31 @@ export const GET_RESERVATIONS_FLEXIBLY = gql`
       start
       end
       description
+      answers
       approved
     }
   }
 `
 
 export const CREATE_RESERVATION = gql`
-  mutation CreateReservation($userID: Int!, $equipmentID: Int!, $start: String!, $end: String!, $description: String, $approved: Boolean) {
-    createReservation(userID: $userID, equipmentID: $equipmentID, start: $start, end: $end, description: $description, approved: $approved) {
+  mutation CreateReservation($userID: Int!, $equipmentID: Int!, $start: String!, $end: String!, $description: String, $approved: Boolean, $answers: String) {
+    createReservation(userID: $userID, equipmentID: $equipmentID, start: $start, end: $end, description: $description, approved: $approved, answers: $answers) {
       id
+      approved
     }
   }
 `;
 
 export const SET_RESERVATION_APPROVAL = gql`
-  mutation setReservationApproval($id: Int!, $approve: Boolean!) {
-    setReservationApproval(id: $id, approve: $approve) {
+  mutation setReservationApproval($id: Int!, $approve: Boolean!, $note: String) {
+    setReservationApproval(id: $id, approve: $approve, note: $note) {
       id
     }
   }
 `;
 
 export const DELETE_RESERVATION = gql`
-  mutation DeleteReservation($id: Int!) {
-    deleteReservation(id: $id)
+  mutation DeleteReservation($id: Int!, $note: String) {
+    deleteReservation(id: $id, note: $note)
   }
 `;

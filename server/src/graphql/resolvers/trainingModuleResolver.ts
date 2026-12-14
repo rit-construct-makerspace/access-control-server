@@ -4,6 +4,7 @@
  */
 
 import * as ModuleRepo from "../../database/repositories/Training/ModuleRepository.js";
+import { getUserEmail } from "../../users/userEmail.js";
 import { AccessProgress, AnswerInput } from "../schemas/trainingModuleSchema.js";
 import { ApolloContext } from "../../context.js";
 import { createUnassocaitedAuditLog } from "../../database/repositories/AuditLogs/AuditLogRepository.js";
@@ -17,6 +18,7 @@ import * as PassedModuleRepo from "../../database/repositories/Training/PassedRe
 import * as TrainingModuleReo from "../../database/repositories/Training/ModuleRepository.js";
 import { GraphQLError } from "graphql";
 import { getEquipmentByID } from "../../database/repositories/Equipment/EquipmentRepository.js";
+import { calculateGrade, isQuestion } from "../../training/quizQuestions.js";
 
 /**
  * IDs of quizzes that will grant access to 3DPrinterOS Workgroups
@@ -31,11 +33,11 @@ const ID_3DPRINTEROS_QUIZ_WG_MAPPINGS_WORKGROUPS: number[] | undefined = process
 
 /**
  * Add an RIT 3DPrinterOS user to a workgroup
- * @param username the RIT Username of a user to add to a workgroup
+ * @param email the email address of a user to add to a workgroup
  * @param workgroupId the ID of the 3DPrinterOS Workgroup to add to
  * @returns request result body
  */
-async function add3DPrinterOSUser(username: string, workgroupId: string) {
+async function add3DPrinterOSUser(email: string, workgroupId: string) {
   //Login API User
   const options = {
     body: "username=" + process.env.CLOUDPRINT_API_USERNAME + "&password=" + process.env.CLOUDPRINT_API_PASSWORD,
@@ -49,7 +51,7 @@ async function add3DPrinterOSUser(username: string, workgroupId: string) {
   }).then(async function (json) {
     //Add user to workgroups
     const options = {
-      body: "session=" + json.message.session + "&workgroup_id=" + workgroupId + "&email=" + username + "@rit.edu",
+      body: "session=" + json.message.session + "&workgroup_id=" + workgroupId + "&email=" + email,
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       method: "POST"
     }
@@ -90,6 +92,11 @@ interface ChoiceSummary {
   questionText: string;
   correct: boolean;
   comment: string;
+  /** Ungraded questions only record what was chosen */
+  ungraded?: boolean;
+  selected?: string[];
+  /** Selected values are image URLs rather than text */
+  picture?: boolean;
 }
 
 /**
@@ -186,8 +193,10 @@ const TrainingModuleResolvers = {
       _args: any,
       { ifAuthenticated }: ApolloContext
     ) => {
-      return ifAuthenticated(async (_user: any) => {
-        const modules = await ModuleRepo.getModules();
+      return ifAuthenticated(async (user: any) => {
+        const isStaffUser = user.admin || user.staff?.length > 0 || user.manager?.length > 0;
+        const staffIDs = isStaffUser ? [] : await ModuleRepo.getStaffTrainingModuleIDs();
+        const modules = (await ModuleRepo.getModules()).filter((m) => !staffIDs.includes(Number(m.id)));
 
         for (const module of modules) removeAnswersFromQuiz(module.quiz);
 
@@ -217,8 +226,12 @@ const TrainingModuleResolvers = {
       args: { id: number },
       { ifAuthenticated }: ApolloContext
     ) => {
-      return ifAuthenticated(async (_user: any) => {
+      return ifAuthenticated(async (user: any) => {
         const module = await ModuleRepo.getModuleByIDWhereArchived(args.id, false);
+        const isStaffUser = user.admin || user.staff?.length > 0 || user.manager?.length > 0;
+        if (!isStaffUser && (await ModuleRepo.getStaffTrainingModuleIDs()).includes(Number(module.id))) {
+          throw new GraphQLError("Insufficent Privilege | Staff-only training");
+        }
         removeAnswersFromQuiz(module.quiz);
         return module;
       })
@@ -498,9 +511,13 @@ const TrainingModuleResolvers = {
           const choiceSummary: ChoiceSummary[] = [];
 
           //Get Questions from quiz
-          const questions = module.quiz.filter((i: any) =>
-            ["CHECKBOXES", "MULTIPLE_CHOICE"].includes(i.type)
-          );
+          const questions = module.quiz.filter((i: any) => isQuestion(i));
+
+          const isPicture = (question: any): boolean => String(question.type).startsWith("PICTURE_");
+          const selectedTexts = (question: any): string[] => {
+            const chosenIDs = args.answerSheet.find((item) => item.itemID === question.id)?.optionIDs ?? [];
+            return question.options.filter((o: any) => chosenIDs.includes(o.id)).map((o: any) => o.text);
+          };
 
           for (const question of questions) {
             //Stop if question has no options (invalid format)
@@ -508,6 +525,21 @@ const TrainingModuleResolvers = {
               throw Error(
                 `Module Item ${question.id} of type ${question.type} has no options`
               );
+
+            //Ungraded questions are only recorded, never counted toward the grade
+            if (question.ungraded) {
+              const chosenIDs = args.answerSheet.find((item) => item.itemID === question.id)?.optionIDs ?? [];
+              choiceSummary.push({
+                questionNum: question.id,
+                questionText: question.text,
+                correct: true,
+                comment: "",
+                ungraded: true,
+                picture: isPicture(question),
+                selected: question.options.filter((o: any) => chosenIDs.includes(o.id)).map((o: any) => o.text),
+              });
+              continue;
+            }
 
             //Get the correct options
             const correctOptionIDs = question.options
@@ -523,16 +555,16 @@ const TrainingModuleResolvers = {
             //Increment incorrect otherwise
             if (submittedOptionIDsCorrect(correctOptionIDs, submittedOptionIDs)) {
               correct++;
-              choiceSummary.push({ questionNum: question.id, questionText: question.text, correct: true, comment: question.affirmation });
+              choiceSummary.push({ questionNum: question.id, questionText: question.text, correct: true, comment: question.affirmation, selected: selectedTexts(question), picture: isPicture(question) });
             } else {
               incorrect++;
-              choiceSummary.push({ questionNum: question.id, questionText: question.text, correct: false, comment: question.hint });
+              choiceSummary.push({ questionNum: question.id, questionText: question.text, correct: false, comment: question.hint, selected: selectedTexts(question), picture: isPicture(question) });
             }
 
           }
 
           //Calculate percentage grade
-          const grade = Math.round((correct / (incorrect + correct)) * 100);
+          const grade = calculateGrade(correct, incorrect);
 
           //Insert submission record
           SubmissionRepo.addSubmission(
@@ -552,7 +584,7 @@ const TrainingModuleResolvers = {
             if (grade >= MODULE_PASSING_THRESHOLD) {
               const associatedWorgroup = printerWorkgroupForModule(Number(args.moduleID));
               if (associatedWorgroup) {
-                add3DPrinterOSUser(user.ritUsername, String(associatedWorgroup)).then(async function (result) {
+                add3DPrinterOSUser(getUserEmail(user), String(associatedWorgroup)).then(async function (result) {
                   if (result) {
                     await createUnassocaitedAuditLog(
                       `{user} has been automatically added to 3DPrinterOS Workgroup ${associatedWorgroup}.`,

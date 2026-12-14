@@ -95,8 +95,8 @@ export default function MaintenancePage() {
       type: ticket.type,
       status: ticket.status,
       severity: ticket.severity,
-      creator: ticket.type === MaintenanceTicketType.REPORTED ? ticket.creator?.ritUsername ?? "" : "SERVER",
-      assigned: ticket.assigned?.ritUsername ?? "UNASSIGNED",
+      creator: ticket.type === MaintenanceTicketType.REPORTED ? ticket.creator?.username ?? "" : "SERVER",
+      assigned: ticket.assigned?.username ?? "UNASSIGNED",
       timeUnit: ticket.timeUnit,
       dateCreated: formatter.format(new Date(Number(ticket.dateCreated))),
       manage: ticket

@@ -4,6 +4,21 @@ import { createUnassocaitedAuditLog } from "../../database/repositories/AuditLog
 import * as OrgRepo from "../../database/repositories/Users/OrganizationRepository.js";
 import * as CurrencyAccountRepo from "../../database/repositories/Currency/CurrencyAccountsRepository.js"
 import { getUsersFullName } from "../../database/repositories/Users/UserRepository.js";
+import { GraphQLError } from "graphql";
+import { normalizeOrganizationEmail } from "../../users/userEmail.js";
+
+async function requireOrganizationEmail(email: string, existingOrgID?: number): Promise<string> {
+  const normalized = normalizeOrganizationEmail(email);
+  if (normalized === null) {
+    throw new GraphQLError("Organization email must contain an @");
+  }
+  // Emails are matched case-insensitively, so differing only by case is a duplicate
+  const existing = await OrgRepo.getOrganizationByEmail(normalized);
+  if (existing && Number(existing.id) !== Number(existingOrgID)) {
+    throw new GraphQLError("An organization with that email already exists");
+  }
+  return normalized;
+}
 
 export const OrganizationResolver = {
 
@@ -45,14 +60,15 @@ export const OrganizationResolver = {
     createOrganization: async (
       _parent: any,
       args: {
-        username: string,
+        email: string,
         displayname: string,
         notes: string
       },
       { isManager }: ApolloContext
     ) => {
       return await isManager(async (user) => {
-        const result = await OrgRepo.createOrganization(args.username, args.notes, args.displayname);
+        const email = await requireOrganizationEmail(args.email, args.orgID);
+        const result = await OrgRepo.createOrganization(email, args.notes, args.displayname);
 
         createUnassocaitedAuditLog("{user} created the {organization} organization", "admin",
           { id: user.id, label: getUsersFullName(user) },
@@ -63,16 +79,18 @@ export const OrganizationResolver = {
       })
     },
 
-    editOrganizationNotes: async (
+    editOrganization: async (
       _parent: any,
       args: {
         orgID: number,
+        email: string,
         notes: string
       },
       { isManager }: ApolloContext
     ) => {
       return isManager(async (_user) => {
-        const result = await OrgRepo.editOrganizationNotes(args.orgID, args.notes);
+        const email = await requireOrganizationEmail(args.email, args.orgID);
+        const result = await OrgRepo.editOrganization(args.orgID, email, args.notes);
 
         return result;
       })

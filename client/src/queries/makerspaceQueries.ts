@@ -32,10 +32,12 @@ export interface FullMakerspace {
   location: string | null;
   description: string;
   docsLink: string;
+  hiddenStaffActions: string;
   hours: MakerspaceHours[];
   rooms: Room[]
   imageUrl: string;
   trainingModules: TrainingModule[];
+  staffTrainingModules: TrainingModule[];
 }
 
 export interface MakerspaceWithItems {
@@ -97,6 +99,7 @@ export const GET_FULL_MAKERSPACES = gql`
           }
           numAvailable
           numInUse
+          isLoanerTool
           byReservationOnly
           needsWelcome
           requiresInPerson
@@ -188,6 +191,7 @@ export const GET_MAKERSPACE_BY_ID = gql`
       location
       description
       docsLink
+      hiddenStaffActions
       hours {
         day
         makerspaceID
@@ -212,6 +216,7 @@ export const GET_MAKERSPACE_BY_ID = gql`
           }
           numAvailable
           numInUse
+          isLoanerTool
           byReservationOnly
           needsWelcome
           requiresInPerson
@@ -232,6 +237,13 @@ export const GET_MAKERSPACE_BY_ID = gql`
         name
         expires
       }
+      staffTrainingModules {
+        id
+        name
+        archived
+        makerspaceID
+        expires
+      }
     }
   }
 `;
@@ -245,12 +257,22 @@ export const UPDATE_MAKERSPACE = gql`
     $description: String
     $docsLink: String
     $imageUrl: String
+    $hiddenStaffActions: String
   ) {
     updateMakerspace(
       id: $id
-      newMakerspace: { name: $name, subtitle: $subtitle, location: $location, description: $description, docsLink: $docsLink, imageUrl: $imageUrl }
+      newMakerspace: { name: $name, subtitle: $subtitle, location: $location, description: $description, docsLink: $docsLink, imageUrl: $imageUrl, hiddenStaffActions: $hiddenStaffActions }
     ) {
       id
+    }
+  }
+`;
+
+export const GET_MAKERSPACE_HIDDEN_ACTIONS = gql`
+  query GetMakerspaceHiddenActions($id: ID!) {
+    makerspaceByID(id: $id) {
+      id
+      hiddenStaffActions
     }
   }
 `;
@@ -279,6 +301,22 @@ export const REMOVE_TRAINING_FROM_MAKERSPACE = gql`
   }
 `;
 
+export const ADD_STAFF_TRAINING_TO_MAKERSPACE = gql`
+  mutation AddStaffTrainingToMakerspace($makerspaceID: ID!, $moduleID: ID!) {
+    addStaffTrainingToMakerspace(makerspaceID: $makerspaceID, moduleID: $moduleID) {
+      id
+    }
+  }
+`;
+
+export const REMOVE_STAFF_TRAINING_FROM_MAKERSPACE = gql`
+  mutation RemoveStaffTrainingFromMakerspace($makerspaceID: ID!, $moduleID: ID!) {
+    removeStaffTrainingFromMakerspace(makerspaceID: $makerspaceID, moduleID: $moduleID) {
+      id
+    }
+  }
+`;
+
 export const UPDATE_DEFAULT_HOURS = gql`
   mutation UpdateDefaultHours($hours: DefaultHoursInput!) {
     updateDefaultHours(hours: $hours)
@@ -295,7 +333,7 @@ export const GET_VALID_STAFF = gql`
   query GetValidStaff($id: Int!) {
     getValidStaff(id: $id) {
       id
-      ritUsername
+      username
       firstName
       lastName
     }
@@ -344,7 +382,7 @@ export const GET_MAKERSPACE_WITH_DEVICES = gql`
         }
         activeUser {
           id
-          ritUsername
+          username
         }
         state
         flags {

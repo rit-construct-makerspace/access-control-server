@@ -1,50 +1,25 @@
 import { useQuery } from "@apollo/client/react";
 import { Box, Divider, LinearProgress, Slide, Typography } from "@mui/material";
+import { siteBaseUrl, useBranding } from "../../common/BrandingProvider";
 import { Announcement, GET_ANNOUNCEMENTS } from "../../queries/announcementsQueries";
 import RequestWrapper2 from "../../common/RequestWrapper2";
 import { Stack } from "@mui/system";
 import { useEffect, useState } from "react";
-import styled from "styled-components";
-import MakeQRCode from "../../assets/make-qr-code.png";
+import QRCode from "react-qr-code";
 import ThemedMarkdown from "../../common/ThemedMarkdown";
-
-const StyledQRCode = styled.img`
-    padding: 10px;
-`;
-
-let listLength = 0;
-let index = 0;
+import { slideClockState } from "./slideClock";
 
 export default function AnnouncementsDisplay() {
+  const branding = useBranding();
 
   const getAnnouncementsResult = useQuery(GET_ANNOUNCEMENTS, { pollInterval: 300000 });
 
-  const [progress, setProgress] = useState(0);
-
-  function handleNextAnnouncement() {
-    if (index + 1 < listLength) {
-      index = index + 1;
-    } else {
-      index = 0;
-    }
-  }
+  const [clock, setClock] = useState(() => slideClockState());
+  const progress = clock.progress;
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setProgress((oldProgress) => {
-        const newProgress = oldProgress === 100 ? 0 : Math.min(oldProgress + 1, 100);
-
-        if (newProgress < oldProgress) {
-          handleNextAnnouncement();
-        }
-
-        return newProgress;
-      })
-    }, 200);
-
-    return () => {
-      clearInterval(timer);
-    };
+    const timer = setInterval(() => setClock(slideClockState()), 200);
+    return () => clearInterval(timer);
   }, []);
 
   return (
@@ -63,7 +38,7 @@ export default function AnnouncementsDisplay() {
         );
       });
 
-      listLength = announcementGraphics.length;
+      const index = announcementGraphics.length > 0 ? clock.cycle % announcementGraphics.length : 0;
 
       return (
         <Stack width="100%" height="100vh" justifyContent="space-between">
@@ -76,8 +51,11 @@ export default function AnnouncementsDisplay() {
               </Box>
             </Slide>
             <Stack direction="row" alignItems="center" justifyContent="center" spacing={4} pb="10px">
-              <Typography variant="h3">For more information, go to: <Typography textAlign="center" sx={{ textDecoration: "underline" }} fontSize={72} fontStyle="none" color="primary">make.rit.edu</Typography></Typography>
-              <StyledQRCode src={MakeQRCode} />
+              {
+                branding.siteDomain === "" ? null :
+                  <Typography variant="h3">For more information, go to: <Typography textAlign="center" sx={{ textDecoration: "underline" }} fontSize={72} fontStyle="none" color="primary">{branding.siteDomain}</Typography></Typography>
+              }
+              <QRCode value={siteBaseUrl(branding.siteDomain)} size={256} style={{ padding: "10px", height: "auto", maxWidth: "100%" }} />
             </Stack>
           </Stack>
           <LinearProgress variant="determinate" value={progress} sx={{ height: "30px" }} />

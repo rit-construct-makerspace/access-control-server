@@ -1,6 +1,8 @@
 import { Button, ButtonOwnProps, styled, SxProps } from "@mui/material";
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import { toast } from "react-toastify";
+import { useState } from "react";
+import ImageCropDialog from "./ImageCropDialog";
 
 const VisuallyHiddenInput = styled('input')({
   clip: 'rect(0 0 0 0)',
@@ -19,30 +21,53 @@ interface FileUploadProps {
   variant?: ButtonOwnProps["variant"];
   text?: string;
   onUpload: (name: string) => void;
+  /** Upload endpoint; defaults to the general staff upload that also accepts PDFs */
+  endpoint?: string;
+  /** File picker filter, e.g. "image/*" */
+  accept?: string;
+  unsupportedMessage?: string;
   width?: string;
   sx?: SxProps;
+  /** When set, images are cropped to this width / height ratio before upload (GIFs and non-images upload unchanged) */
+  cropAspect?: number;
+  /** Approximate display width in pixels, used for the low-resolution warning in the cropper */
+  displayWidth?: number;
+  /** Show a circular crop window (for images displayed in a circle) */
+  cropRound?: boolean;
 }
 
 export default function FileUploadButton(props: FileUploadProps) {
 
-  async function handleUpload(files: FileList | null) {
+  const [cropFile, setCropFile] = useState<File | null>(null);
+
+  function handleSelected(files: FileList | null) {
     if (files === null || files.length < 1) {
       return;
     }
-    const response = await fetch(import.meta.env.VITE_ORIGIN + "/api/uploads/web-content", {
+    const file = files[0];
+    if (props.cropAspect !== undefined && file.type.startsWith("image/") && file.type !== "image/gif") {
+      setCropFile(file);
+      return;
+    }
+    void handleUpload(file);
+  }
+
+  async function handleUpload(file: Blob) {
+    const response = await fetch(import.meta.env.VITE_ORIGIN + (props.endpoint ?? "/api/uploads/web-content"), {
       method: "POST",
       headers: {
         "Content-Type": "application/octet-stream"
       },
-      body: new Uint8Array(await files[0].arrayBuffer())
+      body: new Uint8Array(await file.arrayBuffer())
     });
 
     if (response.status !== 201) {
-      toast.error(`Failed to upload image: Code ${response.status}`, {
+      toast.error(`Failed to upload file: ${response.status === 415 ? (props.unsupportedMessage ?? "unsupported file type (use PNG, JPEG, GIF, WebP or PDF)") : response.status === 413 ? "file is too large" : `Code ${response.status}`}`, {
         position: "bottom-left",
       });
+      return;
     } else {
-      toast.success("Image Uploaded", {
+      toast.success("File Uploaded", {
         position: "bottom-left",
       });
     }
@@ -51,6 +76,7 @@ export default function FileUploadButton(props: FileUploadProps) {
   }
 
   return (
+    <>
     <Button
       color={props.color}
       component="label"
@@ -66,9 +92,24 @@ export default function FileUploadButton(props: FileUploadProps) {
       {props.text ?? "Upload files"}
       <VisuallyHiddenInput
         type="file"
-        onChange={(event) => handleUpload(event.target.files)}
+        accept={props.accept}
+        onChange={(event) => {
+          handleSelected(event.target.files);
+          event.target.value = "";
+        }}
         multiple={false}
       />
     </Button>
+    {cropFile && props.cropAspect !== undefined && (
+      <ImageCropDialog
+        file={cropFile}
+        aspect={props.cropAspect}
+        displayWidth={props.displayWidth}
+        round={props.cropRound}
+        onCancel={() => setCropFile(null)}
+        onConfirm={(blob) => { setCropFile(null); void handleUpload(blob); }}
+      />
+    )}
+    </>
   )
 }

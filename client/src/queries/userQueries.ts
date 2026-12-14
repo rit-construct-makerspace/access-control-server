@@ -2,10 +2,12 @@ import { gql } from "@apollo/client";
 
 export interface PartialUser {
   id: number;
-  ritUsername: string;
+  username: string;
   firstName: string;
   lastName: string;
+  profilePicture?: string | null;
   setupComplete?: boolean;
+  claimed?: boolean;
   activeHold: boolean;
   restrictions: any[];
 }
@@ -65,7 +67,7 @@ const GET_USERS = gql`
   query GetUsers($searchText: String) {
     users(searchText: $searchText) {
       id
-      ritUsername
+      username
       firstName
       lastName
     }
@@ -76,9 +78,11 @@ export const GET_USERS_LIMIT = gql`
   query GetUsers($searchText: String) {
     usersLimit(searchText: $searchText) {
       id
-      ritUsername
+      username
+      claimed
       firstName
       lastName
+      profilePicture
       activeHold
       admin
       manager
@@ -87,6 +91,15 @@ export const GET_USERS_LIMIT = gql`
       restrictions {
         id
       }
+    }
+  }
+`;
+
+export const SET_USER_PROFILE_PICTURE = gql`
+  mutation SetUserProfilePicture($userID: ID!, $fileID: String) {
+    setUserProfilePicture(userID: $userID, fileID: $fileID) {
+      id
+      profilePicture
     }
   }
 `;
@@ -117,10 +130,13 @@ export const GET_USER = gql`
       firstName
       lastName
       pronouns      
+      preferredName
+      profilePicture
       college
       expectedGraduation
+      signupAnswers
       registrationDate
-      ritUsername
+      username
       cardTagID
       notes
       archived
@@ -207,6 +223,14 @@ export const UPDATE_STUDENT_PROFILE = gql`
   }
 `;
 
+export const SET_USER_PREFERRED_NAME = gql`
+  mutation SetUserPreferredName($userID: ID!, $preferredName: String) {
+    setUserPreferredName(userID: $userID, preferredName: $preferredName) {
+      id
+    }
+  }
+`;
+
 export const IS_USER_WELCOMED = gql`
   query IsUserWelcomed($userID: ID!, $roomID: ID!) {
     isUserWelcomed(userID: $userID, roomID: $roomID)
@@ -217,7 +241,7 @@ export const GET_CURRENT_USER = gql`
   query GetCurrentUser {
     currentUser {
       id
-      ritUsername
+      username
       firstName
       lastName
       setupComplete

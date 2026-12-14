@@ -242,7 +242,7 @@ export default function ManageReservationsPage() {
               : data.reservations.map(
                 (reservation: Reservation) => ({
                   title: <Stack>
-                    <Typography variant="body1">{reservation.user.ritUsername}</Typography>
+                    <Typography variant="body1">{reservation.user.username}</Typography>
                     <Typography variant="subtitle1">{reservation.approved ? "[Approved]" : "(Pending)"}</Typography>
                     <Typography variant="body2">{reservation.description}</Typography>
                   </Stack>,

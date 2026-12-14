@@ -41,7 +41,7 @@ export default function MakerspaceCard(props: MakerspaceCardProps) {
             : <CardMedia
               component="img"
               height={props.isMobile ? "197px" : "281px"}
-              image={makeCDNLink(props.imageUrl, "user-uploads/")}
+              image={makeCDNLink(props.imageUrl)}
             />
         }
         <CardContent sx={{ justifyContent: "center", display: "flex", flexDirection: "column" }}>

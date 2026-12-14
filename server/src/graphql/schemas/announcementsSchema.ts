@@ -31,5 +31,6 @@ export const AnnouncementsTypeDefs = gql`
     updateAnnouncement(id: ID!, title: String!, description: String!, linkText: String, linkUrl: String): Announcement
     updateAnnouncementWithInputType(id: ID!, input: AnnouncementInput!): Announcement
     deleteAnnouncement(id: ID!): Boolean
+    reorderAnnouncements(ids: [ID!]!): [Announcement]
   }
 `;

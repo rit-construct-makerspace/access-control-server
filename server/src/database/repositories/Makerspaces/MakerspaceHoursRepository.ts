@@ -24,6 +24,25 @@ const date_formatter = new Intl.DateTimeFormat("en-us", {
     day: "numeric"
 })
 
+/** Calendar date (YYYY-MM-DD) of an instant in the makerspace timezone */
+export function toCalendarDate(day: Date): string {
+    const p = Object.fromEntries(
+        new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" })
+            .formatToParts(day).map((x) => [x.type, x.value])
+    );
+    return `${p.year}-${p.month}-${p.day}`;
+}
+
+/** DATE columns are parsed at server-local midnight; re-anchor at noon UTC so the calendar day survives timezone conversion */
+function fromDateColumn(day: Date): Date {
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return new Date(`${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}T12:00:00Z`);
+}
+
+function normalizeSpecial(row: SpecialHoursRow): SpecialHoursRow {
+    return { ...row, day: fromDateColumn(new Date(row.day)) };
+}
+
 function dateToLocalizedNum(day: Date): number {
     switch (day_formatter.format(day)) {
         case "Sunday":
@@ -54,7 +73,7 @@ function dateToLocalizedNum(day: Date): number {
 export async function getMakerspaceHoursOnDay(day: Date, makerspaceID: number): Promise<SpecialHoursRow> {
     const special = await knex("SpecialHours").where({ makerspaceID: makerspaceID }).andWhereRaw(`CAST(day as DATE) = CAST('${full_formatter.format(day)}' as DATE)`).select("*");
     if (special.length > 0) {
-        return special[0];
+        return normalizeSpecial(special[0]);
     }
 
     const defaultHours = await knex("DefaultHours").where({ dayOfWeek: dateToLocalizedNum(day), makerspaceID: makerspaceID }).select("*");
@@ -95,7 +114,8 @@ export async function getMakerspaceHoursNextWeek(makerspaceID: number): Promise<
 }
 
 export async function getMakerspaceSpecialHours(makerspaceID: number): Promise<SpecialHoursRow[]> {
-    return await knex("SpecialHours").where({ makerspaceID: makerspaceID }).select("*").orderBy("day", "asc");
+    const rows = await knex("SpecialHours").where({ makerspaceID: makerspaceID }).select("*").orderBy("day", "asc");
+    return rows.map(normalizeSpecial);
 };
 
 export async function getMakerspaceDefaultHours(makerspaceID: number): Promise<DefaultHoursRow[]> {
@@ -104,7 +124,7 @@ export async function getMakerspaceDefaultHours(makerspaceID: number): Promise<D
 
 export async function addSpecialHours(hours: SpecialHoursRow): Promise<boolean> {
     try {
-        await knex("SpecialHours").insert(hours).onConflict(["day", "makerspaceID"]).merge();
+        await knex("SpecialHours").insert({ ...hours, day: toCalendarDate(new Date(hours.day)) as any }).onConflict(["day", "makerspaceID"]).merge();
         return true;
     } catch (e) {
         console.error(e);
@@ -115,7 +135,7 @@ export async function addSpecialHours(hours: SpecialHoursRow): Promise<boolean> 
 
 export async function deleteSpecialHours(day: Date, makerspaceID: number): Promise<boolean> {
     try {
-        await knex("SpecialHours").where({ day: day, makerspaceID: makerspaceID }).delete();
+        await knex("SpecialHours").where({ day: toCalendarDate(new Date(day)), makerspaceID: makerspaceID }).delete();
         return true;
     } catch (e) {
         console.error(e);

@@ -26,6 +26,6 @@ export function stringAvatar(firstName: string, lastName: string, props:SxProps=
             bgcolor: stringToColor(`${firstName} ${lastName}`),
             ...props
         },
-        children: `${firstName[0]}${lastName[0]}`,
+        children: `${firstName?.[0] ?? ""}${lastName?.[0] ?? ""}`,
     };
 }

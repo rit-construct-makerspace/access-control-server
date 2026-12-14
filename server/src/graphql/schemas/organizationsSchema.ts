@@ -4,7 +4,7 @@ import { gql } from "graphql-tag";
 export const OrganizationTypeDefs = gql`
   type Organization {
     id: ID!
-    username: String!
+    email: String!
     displayname: String
     notes: String!
     accountID: ID!
@@ -17,8 +17,8 @@ export const OrganizationTypeDefs = gql`
   }
 
   extend type Mutation {
-    createOrganization(username: String!, displayname: String, notes: String): Organization
-    editOrganizationNotes(orgID: ID!, notes: String!): Organization
+    createOrganization(email: String!, displayname: String, notes: String): Organization
+        editOrganization(orgID: ID!, email: String!, notes: String!): Organization
     deleteOrganization(orgID: ID!): Boolean
   }
 `;

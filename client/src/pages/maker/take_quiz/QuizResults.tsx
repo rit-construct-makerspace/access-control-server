@@ -1,6 +1,7 @@
 import { useQuery } from "@apollo/client/react";
-import { Stack } from "@mui/material";
-import { useParams } from "react-router-dom";
+import { Button, Stack } from "@mui/material";
+import KeyboardReturnIcon from "@mui/icons-material/KeyboardReturn";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import RequestWrapper from "../../../common/RequestWrapper";
 import { GET_LATEST_SUBMISSION, GET_SUBMISSION } from "../../../queries/getSubmissions";
 import { GET_MODULE } from "../../../queries/trainingQueries";
@@ -12,10 +13,13 @@ import RetakeQuiz from "./RetakeQuiz";
 import { useIsMobile } from "../../../common/IsMobileProvider";
 import { useCurrentUser } from "../../../common/CurrentUserProvider";
 import { useMakeTheme } from "../../../common/MakeThemeProvider";
+import { readOrigin } from "../../../common/trainingOrigin";
 
 export default function QuizResults() {
   const { id } = useParams<{ id: string }>();
   const { submissionID } = useParams<{ submissionID: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
   const currentUser = useCurrentUser();
   const makeTheme = useMakeTheme();
 
@@ -41,6 +45,18 @@ export default function QuizResults() {
     }
   );
   const isMobile = useIsMobile();
+  const { from, label } = readOrigin(location.state);
+  const returnButton = (
+    <Button
+      variant="contained"
+      size="large"
+      startIcon={<KeyboardReturnIcon />}
+      sx={{ alignSelf: "center", width: isMobile ? "100%" : "35%", minWidth: "fit-content", textTransform: "none" }}
+      onClick={() => navigate(from)}
+    >
+      Return to {label}
+    </Button>
+  );
 
 
   return (
@@ -54,6 +70,7 @@ export default function QuizResults() {
       >
         <Stack spacing={2} justifyContent={"center"} margin={"30px 45px"}>
           <title>{`${moduleResult.data?.module?.name} Results | ${makeTheme.title}`}</title>
+          {returnButton}
           {submissionID && passedSubmissionResult?.data?.submission.makerID === currentUser.id ?
             <Stack direction={"row"} alignItems={"flex-start"} width={"100%"} >
               <Stack direction="column" width={isMobile ? "100%" : "50%"} spacing={2}>
@@ -80,6 +97,7 @@ export default function QuizResults() {
                 {!isMobile && moduleResult.data && <EquipmentProgressCard moduleID={moduleResult.data?.module.id} />}
               </Stack>
             </Stack>}
+          {returnButton}
         </Stack>
       </RequestWrapper>
     </RequestWrapper>

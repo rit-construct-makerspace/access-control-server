@@ -2,6 +2,7 @@ import QRCode from "react-qr-code";
 import PrettyModal from "../../common/PrettyModal";
 import { Button, Stack, Typography } from "@mui/material";
 import { useRef } from "react";
+import { siteBaseUrl, useBranding } from "../../common/BrandingProvider";
 
 
 export default function QRCodeModal(props: {
@@ -9,6 +10,7 @@ export default function QRCodeModal(props: {
   onClose: () => void,
   link: string
 }) {
+  const branding = useBranding();
 
   const svgRef = useRef(null);
 
@@ -56,7 +58,7 @@ export default function QRCodeModal(props: {
             Copy
           </Button>
         </Stack>
-        <QRCode value={`https://make.rit.edu/${props.link}`} size={500} ref={svgRef} />
+        <QRCode value={`${siteBaseUrl(branding.siteDomain)}/${props.link}`} size={500} ref={svgRef} />
       </Stack>
     </PrettyModal>
   );

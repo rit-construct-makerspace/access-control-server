@@ -65,6 +65,20 @@ import { DeviceTypeDefs } from "./schemas/deviceSchema.js";
 import DeviceResolver from "./resolvers/deviceResolver.js";
 import { ThemeTypeDefs } from "./schemas/themeSchema.js";
 import ThemeResolver from "./resolvers/themeResolver.js";
+import { SiteBrandingTypeDefs } from "./schemas/siteBrandingSchema.js";
+import { HomeCardsTypeDefs } from "./schemas/homeCardsSchema.js";
+import HomeCardsResolver from "./resolvers/homeCardsResolver.js";
+import { ChecklistTypeDefs } from "./schemas/checklistSchema.js";
+import ChecklistResolver from "./resolvers/checklistResolver.js";
+import SiteBrandingResolver from "./resolvers/siteBrandingResolver.js";
+import { EmailTemplateTypeDefs } from "./schemas/emailTemplateSchema.js";
+import EmailTemplateResolver from "./resolvers/emailTemplateResolver.js";
+import { SignupFormTypeDefs } from "./schemas/signupFormSchema.js";
+import SignupFormResolver from "./resolvers/signupFormResolver.js";
+import { ShiftsTypeDefs } from "./schemas/shiftsSchema.js";
+import ShiftsResolver from "./resolvers/shiftsResolver.js";
+import { ShiftDisplayTypeDefs } from "./schemas/shiftDisplaySchema.js";
+import ShiftDisplayResolver from "./resolvers/shiftDisplayResolver.js";
 
 // for custom scalars such as Date
 const resolveFunctions = {
@@ -105,7 +119,14 @@ export const schema = makeExecutableSchema({
     ReservationTypeDefs,
     MaintenanceTicketTypeDefs,
     DeviceTypeDefs,
-    ThemeTypeDefs
+    ThemeTypeDefs,
+    SiteBrandingTypeDefs,
+    HomeCardsTypeDefs,
+    ChecklistTypeDefs,
+    EmailTemplateTypeDefs,
+    SignupFormTypeDefs,
+    ShiftsTypeDefs,
+    ShiftDisplayTypeDefs
   ],
   resolvers: [
     resolveFunctions,
@@ -138,6 +159,13 @@ export const schema = makeExecutableSchema({
     ReservationResolver,
     MaintenanceTicketResolver,
     DeviceResolver,
-    ThemeResolver
+    ThemeResolver,
+    SiteBrandingResolver,
+    HomeCardsResolver,
+    ChecklistResolver,
+    EmailTemplateResolver,
+    SignupFormResolver,
+    ShiftsResolver,
+    ShiftDisplayResolver
   ]
 });

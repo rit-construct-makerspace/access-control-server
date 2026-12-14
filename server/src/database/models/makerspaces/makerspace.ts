@@ -11,6 +11,7 @@ export class Makerspace implements MakerspaceRow {
   location: string | null;
   description: string;
   docsLink: string;
+  hiddenStaffActions: string;
   imageUrl: string;
   archived: boolean;
 
@@ -22,6 +23,7 @@ export class Makerspace implements MakerspaceRow {
     this.location = rawRow.location;
     this.description = rawRow.description;
     this.docsLink = rawRow.docsLink;
+    this.hiddenStaffActions = rawRow.hiddenStaffActions;
     this.imageUrl = rawRow.imageUrl;
     this.archived = rawRow.archived;
   }

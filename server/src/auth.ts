@@ -3,35 +3,35 @@
  * Authentication procedures for SAML2
  */
 
-import fs from 'fs';
 import passport from "passport";
 import {
   Strategy as SamlStrategy,
 } from "@node-saml/passport-saml";
 
-import { Strategy as LocalStrategy } from 'passport-local';
 import session, { Store } from "express-session";
 import { v4 as uuidv4 } from "uuid";
 import assert from "assert";
-import express, { json } from "express";
+import express from "express";
 import {
   archiveUser,
-  createUser,
-  getUserByRitUsername,
+  getUserByUsername,
   getUserManagerPerms,
   getUsersFullName,
   getUserStaffPerms,
   getUserTrainerPerms,
   updateAtriumToken,
-  updateUserName
+  updateUserName,
+  updateUserEmail
 } from "./database/repositories/Users/UserRepository.js";
 import { getHoldsByUser } from "./database/repositories/Holds/HoldsRepository.js";
 import { CurrentUser } from "./context.js";
 import { createUnassocaitedAuditLog } from "./database/repositories/AuditLogs/AuditLogRepository.js";
-import path from "path";
 import { insertTempRole } from './database/repositories/tempRolesRepo.js';
-import { generateAtriumToken } from './integrations/atrium-integration/atrium.js';
+import { generateAtriumToken } from './integrations/atrium.js';
 import * as SessionRepo from "./database/repositories/Users/SessionRepository.js";
+import { setupGoogleAuth } from "./googleAuth.js";
+import { promoteIfInitialAdmin } from "./bootstrapAdmin.js";
+import { registerLogin } from "./users/loginRegistration.js";
 
 const __dirname = import.meta.dirname;
 
@@ -41,7 +41,8 @@ const __dirname = import.meta.dirname;
 interface RitSsoUser {
   firstName: string;
   lastName: string;
-  ritUsername: string;
+  username: string;
+  email: string;
 }
 
 // Map the test users from samltest.id to match
@@ -50,7 +51,8 @@ function mapSamlTestToRit(testUser: any): RitSsoUser {
   return {
     firstName: testUser.email.split("@")[0],
     lastName: testUser.email.split("@")[0],
-    ritUsername: testUser.email.split("@")[0], // samltest format
+    username: testUser.email.split("@")[0], // samltest format
+    email: testUser.email,
   };
 }
 
@@ -118,7 +120,9 @@ export function setupSessions(app: express.Application) {
         secure: process.env.NODE_ENV === "production" ? true : false, // this will make cookies send only over https
         httpOnly: true, // cookies are sent in requests, but not accessible to client-side JS
         maxAge: 86400000, // 24 hours in milliseconds
-        sameSite: process.env.NODE_ENV === "development" ? "lax" : "strict" // allow cookies to send between local ports in development
+        // allow cookies to send between local ports in development.
+        // Google's redirect back to /login/callback is a cross-site navigation, so "strict" would drop the session cookie
+        sameSite: process.env.NODE_ENV === "development" || process.env.AUTH_PROVIDER === "google" ? "lax" : "strict"
       },
       store: new PostgresStore,
     })
@@ -170,17 +174,15 @@ export function setupDevAuth(app: express.Application) {
     const ritUser = mapSamlTestToRit(user);
 
     // Create user in our database if they don't exist
-    let existingUser = await getUserByRitUsername(ritUser.ritUsername);
-    if (!existingUser) {
-      existingUser = await createUser({
-        firstName: ritUser.firstName,
-        lastName: ritUser.lastName,
-        ritUsername: ritUser.ritUsername,
-      });
-    }
+    const { user: existingUser } = await registerLogin({
+      firstName: ritUser.firstName,
+      lastName: ritUser.lastName,
+      username: ritUser.username,
+      email: ritUser.email,
+    });
 
     // Archive user if they do not have a whitelisted role
-    if (process.env.USER_WHITELIST) { // If the env varaible is not set, skip the check. We don't want to archive everyone
+    if (process.env.USER_WHITELIST) { // If the env variable is not set, skip the check. We don't want to archive everyone
       const whitelist = process.env.USER_WHITELIST.split(",");
       const roles: string[] = ["Student", "Employee"];
 
@@ -191,12 +193,12 @@ export function setupDevAuth(app: express.Application) {
       }
     }
 
-    done(null, ritUser.ritUsername);
+    done(null, ritUser.username);
   });
 
   passport.deserializeUser(async (user: any, done) => {
     //Here, it is just the username string, not the full object
-    const currUser = (await getUserByRitUsername(user)) as unknown as CurrentUser;
+    const currUser = (await getUserByUsername(user)) as unknown as CurrentUser;
 
     if (!user) throw new Error("Tried to deserialize user that doesn't exist");
 
@@ -302,6 +304,44 @@ export function setupSamlAuth(app: express.Application) {
   assert(entryPoint, "ENTRY_POINT env value is null");
   assert(reactAppUrl, "VITE_URL env value is null");
 
+
+  // Required field IDs
+  const usernameFieldId = process.env.SAML_USERNAME_FIELD;
+  const userAttributesField = process.env.SAML_USER_ATTRIBUTES_FIELD;
+  const usernameFieldHasDomainValue = process.env.SAML_USERNAME_FIELD_HAS_DOMAIN;
+
+  assert(usernameFieldId, "SAML_USERNAME_FIELD env value is null");
+  assert(usernameFieldHasDomainValue, "SAML_USERNAME_FIELD_HAS_DOMAIN env value is null. Should be true or false");
+
+  const shouldTrimDomainFromUsername = usernameFieldHasDomainValue == "true";
+  console.log("Will trim email domain from username field: ", shouldTrimDomainFromUsername)
+
+  // Optional field IDs
+  const rolesFieldId = process.env.SAML_ROLES_FIELD;
+  if (!rolesFieldId){
+    console.warn("No SAML_ROLES_FIELD env var specified. User archiving system will not be activated")
+  }
+
+  const firstNameFieldId = process.env.SAML_FIRST_NAME_FIELD;
+  if (!firstNameFieldId){
+    console.warn("No SAML_FIRST_NAME_FIELD env var specified. Will use username as first name")
+  }
+
+  const lastNameFieldId = process.env.SAML_LAST_NAME_FIELD;
+  if (!lastNameFieldId){
+    console.warn("No SAML_LAST_NAME_FIELD env var specified. Will use username as last name")
+  }
+
+  const emailFieldId = process.env.SAML_EMAIL_FIELD;
+  if (!emailFieldId){
+    console.warn("No SAML_EMAIL_FIELD env var specified. Will use the username field as the email if it has a domain")
+  }
+
+  const universityIdField = process.env.SAML_UNIVERSITY_ID_FIELD;
+  if (!universityIdField){
+    console.warn("No SAML_UNIVERSITY_FIELD env var specified. Won't regenerate atrium tokens")
+  }
+
   /*
   identifierFormat defaults to urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress.
   ITS demanded we use urn:oasis:names:tc:SAML:2.0:attrname-format:unspecified
@@ -358,22 +398,33 @@ export function setupSamlAuth(app: express.Application) {
 
   passport.serializeUser(async (user: any, done) => {
     try {
-      const ritUser = user.attributes; //user is the full response data. attributes has the things we need
+      const ritUser = userAttributesField ? user[userAttributesField] : user; //user is the full response data. attributes has the things we need
+      let username = ritUser[usernameFieldId];
+      const rawUsernameValue: string = ritUser[usernameFieldId];
+      const email: string | null = (emailFieldId ? ritUser[emailFieldId] : undefined) ?? (rawUsernameValue.includes("@") ? rawUsernameValue : null);
 
-      console.log("Username: " + ritUser["urn:oid:0.9.2342.19200300.100.1.1"] + "\nRoles: " + ritUser["urn:oid:1.3.6.1.4.1.4447.1.41"]);
+      if (shouldTrimDomainFromUsername){
+        username = ritUser[usernameFieldId].split("@")[0]
+      }
+      const firstName = firstNameFieldId ? ritUser[firstNameFieldId] : username;
+      const lastName = lastNameFieldId ? ritUser[lastNameFieldId] : username;
+      
+      console.log("Username: " + username + "\nRoles: " + (rolesFieldId ? ritUser[rolesFieldId] : "field id not specified"));
 
       // TEMPORARY -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-      try {
-        ritUser["urn:oid:1.3.6.1.4.1.4447.1.41"].forEach(async (element: string) => {
-          try {
-            await insertTempRole(element);
-            //Name is unique, so will fail on duplicates
-          } catch (error) {
-            //nothig
-          }
-        });
-      } catch (error) {
-        console.error("Error iterating temp roles:", error);
+      if (rolesFieldId) {
+        try {
+          ritUser[rolesFieldId].forEach(async (element: string) => {
+            try {
+              await insertTempRole(element);
+              //Name is unique, so will fail on duplicates
+            } catch (error) {
+              //nothig
+            }
+          });
+        } catch (error) {
+          console.error("Error iterating temp roles:", error);
+        }
       }
 
       /*
@@ -387,22 +438,26 @@ export function setupSamlAuth(app: express.Application) {
       */
 
       // Create user in our database if they don't exist
-      var existingUser = await getUserByRitUsername(ritUser["urn:oid:0.9.2342.19200300.100.1.1"]);
-      if (!existingUser) {
-        existingUser = await createUser({
-          firstName: ritUser["urn:oid:2.5.4.42"],
-          lastName: ritUser["urn:oid:2.5.4.4"],
-          ritUsername: ritUser["urn:oid:0.9.2342.19200300.100.1.1"],
-        });
-      } else if (existingUser.firstName !== ritUser["urn:oid:2.5.4.42"] || existingUser.lastName != ritUser["urn:oid:2.5.4.4"]) {
+      const registered = await registerLogin({
+        firstName: firstName,
+        lastName: lastName,
+        username: username,
+        email: email,
+      });
+      let existingUser = registered.user;
+      if (!registered.isNew && (existingUser.firstName !== firstName || existingUser.lastName != lastName)) {
         //If Shibboleth name does not match, overwrite user's name to Shibboleth provided info
-        await updateUserName(existingUser.id, ritUser["urn:oid:2.5.4.42"], ritUser["urn:oid:2.5.4.4"]);
+        await updateUserName(existingUser.id, firstName, lastName);
+      }
+
+      if (email && existingUser.email !== email) {
+        await updateUserEmail(existingUser.id, email);
       }
 
       // Archive user if they do not have a whitelisted role
-      if (process.env.USER_WHITELIST) { // If the env varaible is not set, skip the check. We don't want to archive everyone
+      if (process.env.USER_WHITELIST && rolesFieldId) { // If the env variable is not set, skip the check. We don't want to archive everyone
         const whitelist = process.env.USER_WHITELIST.split(",");
-        const roles: string[] = Array.isArray(ritUser["urn:oid:1.3.6.1.4.1.4447.1.41"]) ? ritUser["urn:oid:1.3.6.1.4.1.4447.1.41"] : [ritUser["urn:oid:1.3.6.1.4.1.4447.1.41"]];
+        const roles: string[] = Array.isArray(ritUser[rolesFieldId]) ? ritUser[rolesFieldId] : [ritUser[rolesFieldId]];
 
         if (existingUser.forceArchive !== null) {
           await archiveUser(existingUser.id, existingUser.forceArchive)
@@ -411,21 +466,25 @@ export function setupSamlAuth(app: express.Application) {
         }
       }
 
-      try {
+      if (universityIdField) {
+        try {
           // generate atrium token for user
-          const uid = ritUser["urn:oid:1.3.6.1.4.1.4447.1.20"];
+          const uid = ritUser[universityIdField];
           console.log("Generating atrium token for ", getUsersFullName(existingUser));
-          const res = await generateAtriumToken(uid); 
+          const res = await generateAtriumToken(uid);
           if (typeof res == "string") {
             existingUser = await updateAtriumToken(existingUser.id, res);
           } else {
             console.error("Failed to generate atrium token for user", res, ritUser);
           }
-      } catch (e) {
-        console.error(`Failed to generate Atrium token for user '${existingUser.ritUsername}': ${e}`)
+        } catch (e) {
+          console.error(`Failed to generate Atrium token for user '${existingUser.username}': ${e}`)
+        }
       }
 
-      done(null, ritUser["urn:oid:0.9.2342.19200300.100.1.1"]);
+      await promoteIfInitialAdmin(username);
+
+      done(null, username);
     } catch (e) {
       done(e, undefined);
     }
@@ -433,7 +492,7 @@ export function setupSamlAuth(app: express.Application) {
 
   passport.deserializeUser(async (user: any, done) => {
     //Here, it is just the username string, not the full object
-    const currUser = (await getUserByRitUsername(user)) as unknown as CurrentUser;
+    const currUser = (await getUserByUsername(user)) as unknown as CurrentUser;
 
     if (!user) throw new Error("Tried to deserialize user that doesn't exist");
 
@@ -484,7 +543,7 @@ export function setupSamlAuth(app: express.Application) {
       additionalParams: { 'RelayState': relayState },
       failureFlash: true,
       failureRedirect: "/login/fail",
-    })(req, res)
+    })(req, res, next)
   });
 
   app.post("/login/callback", function (req, res, next) {
@@ -492,7 +551,7 @@ export function setupSamlAuth(app: express.Application) {
       successRedirect: req.body.RelayState ?? process.env.VITE_URL,
       failureFlash: true,
       failureRedirect: "/login/fail",
-    })(req, res)
+    })(req, res, next)
   },
     async (req, res) => {
       console.log("Logged in")
@@ -530,5 +589,12 @@ export function setupSamlAuth(app: express.Application) {
 }
 
 export function setupAuth(app: express.Application) {
-  setupSamlAuth(app); // decides on strictness between staging/production
+  const provider = (process.env.AUTH_PROVIDER ?? "saml").toLowerCase();
+  if (provider === "google") {
+    setupGoogleAuth(app);
+  } else if (provider === "saml") {
+    setupSamlAuth(app); // decides on strictness between staging/production
+  } else {
+    throw new Error(`Unknown AUTH_PROVIDER '${provider}'. Expected 'saml' or 'google'`);
+  }
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@apollo/client/react";
 import GET_EVENTS, { MakeEvent } from "../../queries/eventQueries";
 import { Fade, LinearProgress, Typography } from "@mui/material";
+import { useBranding } from "../../common/BrandingProvider";
 import { format } from "date-fns";
 import QRCode from "react-qr-code";
 
@@ -12,6 +13,7 @@ let listLength = 0;
 let index = 0;
 
 export default function EventsDisplay() {
+    const branding = useBranding();
 
     const getEvents = useQuery(GET_EVENTS, { pollInterval: 300000 });
 
@@ -45,7 +47,7 @@ export default function EventsDisplay() {
 
     return (
         <RequestWrapper2 result={getEvents} render={(data) => {
-            const events: MakeEvent[] = data.events;
+            const events: MakeEvent[] = data.events ?? [];
             const filteredEvents = events.filter((event) => (event.ticket_availability.has_available_tickets));
 
             const eventGraphics = filteredEvents.map((event) => {
@@ -60,9 +62,12 @@ export default function EventsDisplay() {
                         <Stack direction={"row"} alignItems={"center"} spacing={10} height={"100%"} justifyContent={"center"}>
                             <Stack>
                                 <Typography variant="h2" textAlign={"right"} fontWeight={"bold"}>Register Here!</Typography>
-                                <Typography variant="h3">
-                                    Or on: <Typography variant="h3" color="primary" display={"inline"} sx={{ textDecoration: "underline" }}>make.rit.edu</Typography>
-                                </Typography>
+                                {
+                                    branding.siteDomain === "" ? null :
+                                        <Typography variant="h3">
+                                            Or on: <Typography variant="h3" color="primary" display={"inline"} sx={{ textDecoration: "underline" }}>{branding.siteDomain}</Typography>
+                                        </Typography>
+                                }
                             </Stack>
 
                             <Stack justifyContent={"center"}>

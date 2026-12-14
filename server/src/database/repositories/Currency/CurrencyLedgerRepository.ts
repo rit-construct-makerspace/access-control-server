@@ -19,7 +19,7 @@ export async function createCurrencyLedgerEntry(
 
     const org = await OrgRepo.getOrganizationByAccountID(accountID);
 
-    const owner = org ? org.username : (await UserRepo.getUserByAccountID(accountID))?.ritUsername ?? "unknown-owner"
+    const owner = org ? org.email : (await UserRepo.getUserByAccountID(accountID))?.username ?? "unknown-owner"
 
     const data = {
         accountID: accountID,

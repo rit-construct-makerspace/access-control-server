@@ -37,6 +37,9 @@ export interface Equipment {
   schedulable: boolean;
   signOffUrl: string;
   subName: string;
+  reservationForm?: string;
+  reservationLeadDays?: number;
+  reservationAutoApprove?: boolean;
   room: {
     id: number;
     name: string;

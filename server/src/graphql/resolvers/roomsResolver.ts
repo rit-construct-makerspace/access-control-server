@@ -25,11 +25,14 @@ const RoomResolvers = {
     //Map recentSwipes field to array of recent RoomSwipes
     recentSwipes: async (parent: Room) => {
       const swipes = await RoomRepo.getRecentSwipes(parent.id);
-      return swipes.map(async (s) => ({
-        id: s.id,
-        dateTime: s.dateTime,
-        user: await UserRepo.getUserByID(s.userID),
-      }));
+      // Swipes whose user was deleted have a null userID and cannot be resolved
+      return swipes
+        .filter((s) => s.userID !== null && s.userID !== undefined)
+        .map(async (s) => ({
+          id: s.id,
+          dateTime: s.dateTime,
+          user: await UserRepo.getUserByID(s.userID),
+        }));
     },
 
     trainingModules: async (parent: Room) => {
@@ -79,6 +82,29 @@ const RoomResolvers = {
         );
 
         return newRoom;
+      }),
+
+    reorderRooms: async (
+      _parent: any,
+      args: { makerspaceID: string | number; ids: (string | number)[] },
+      { isManagerFor }: ApolloContext
+    ) =>
+      isManagerFor(Number(args.makerspaceID), async () => {
+        return await RoomRepo.reorderRooms(Number(args.makerspaceID), args.ids.map(Number));
+      }),
+
+    reorderRoomEquipment: async (
+      _parent: any,
+      args: { roomID: string | number; ids: (string | number)[] },
+      { isManager }: ApolloContext
+    ) =>
+      isManager(async (user: CurrentUser) => {
+        const room = await RoomRepo.getRoomByID(Number(args.roomID));
+        if (!room) throw new GraphQLError(`Room ${args.roomID} does not exist`);
+        if (!user.manager.includes(room.makerspaceID ?? -1) && !user.admin) {
+          throw new GraphQLError(`Insufficent Privilege for Makerspace ${room.makerspaceID}`);
+        }
+        return await EquipmentRepo.reorderEquipmentInRoom(room.id, args.ids.map(Number));
       }),
 
     archiveRoom: async (_parent: any, args: { roomID: number }, { isManager }: ApolloContext) =>

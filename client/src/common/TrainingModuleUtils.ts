@@ -19,6 +19,10 @@ export interface TrainingModule {
   expires: boolean
 }
 
+/** Statuses that mean a required training still needs to be completed or renewed */
+export const isIncompleteStatus = (ms: ModuleStatus) =>
+  ms.status !== "Passed" && ms.status !== "Expiring Soon";
+
 /**
  * This constant returns a function that maps a TrainingModule to a ModuleStatus based on the user's passed modules and
  * training holds.

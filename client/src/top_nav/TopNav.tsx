@@ -1,9 +1,8 @@
-import { Alert, AppBar, Avatar, Box, Button, ButtonBase, Drawer, IconButton, Menu, MenuItem, Stack, Typography } from "@mui/material";
+import { Alert, AppBar, Avatar, Box, Button, ButtonBase, Drawer, Icon, IconButton, Menu, MenuItem, Stack, Typography } from "@mui/material";
 import styled from "styled-components";
 import LogoSvgWhite from "../assets/shed logo white.png";
 import { Outlet, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import LayersIcon from '@mui/icons-material/Layers';
 import NavLink from "./NavLink";
 import { useCurrentUser } from "../common/CurrentUserProvider";
 import SchoolIcon from "@mui/icons-material/School";
@@ -11,12 +10,14 @@ import SettingsIcon from '@mui/icons-material/Settings';
 import { stringAvatar } from "../common/avatarGenerator";
 import MenuIcon from '@mui/icons-material/Menu';
 import Footer from "./Footer";
+import SiteAlertBar from "./SiteAlertBar";
+import ChecklistAlertBar from "./ChecklistAlertBar";
 import PersonIcon from '@mui/icons-material/Person';
 import { useIsMobile } from "../common/IsMobileProvider";
-import ArticleIcon from '@mui/icons-material/Article';
 import TuneIcon from '@mui/icons-material/Tune';
 import LogoutIcon from '@mui/icons-material/Logout';
 import { useMakeTheme } from "../common/MakeThemeProvider";
+import { parseNavLinks, useBranding } from "../common/BrandingProvider";
 import { makeCDNLink } from "../common/ImageFinder";
 
 const StyledLogo = styled.img`
@@ -30,6 +31,7 @@ export default function TopNav() {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const makeTheme = useMakeTheme();
+  const branding = useBranding();
 
   const currentUser = useCurrentUser();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
@@ -61,23 +63,18 @@ export default function TopNav() {
           </Alert>
           : null
       }
+      <ChecklistAlertBar />
+      <SiteAlertBar />
     </Stack>
 
   const navlinks = [
-    <NavLink
-      to="https://cloud.3dprinteros.com/ssosaml/rit/auth"
-      primary="3D Printing"
-      icon={<LayersIcon />}
-      newTab={true}
-      key={0}
-    />,
-    <NavLink
-      to={"https://docs.make.rit.edu"}
-      primary={"Knowledge Base"}
-      icon={<ArticleIcon />}
-      newTab={true}
-      key={1}
-    />,
+    ...parseNavLinks(branding.navLinks).map((link, i) => <NavLink
+      to={link.url}
+      primary={link.label}
+      icon={<Icon baseClassName="material-symbols-outlined">{link.icon}</Icon>}
+      newTab={link.external}
+      key={i}
+    />),
     //Commented out 2-24-26 until we can get the storefront payments working -@jim
     //    <NavLink
     //      to="/storefront"
@@ -152,7 +149,7 @@ export default function TopNav() {
       {isMobile
         ? <AppBar position="static">
           <Stack direction="row" justifyContent="space-between">
-            <StyledLogo width="65%" src={makeTheme.logo !== "" ? makeCDNLink(makeTheme.logo, "user-uploads/") : LogoSvgWhite} onClick={() => { navigate(`/`); }} />
+            <StyledLogo width="65%" src={makeTheme.logo !== "" ? makeCDNLink(makeTheme.logo) : LogoSvgWhite} onClick={() => { navigate(`/`); }} />
             <IconButton onClick={() => setMobileDrawer(true)}>
               <MenuIcon />
             </IconButton>
@@ -169,7 +166,7 @@ export default function TopNav() {
           <AppBar position="static">
             <Stack component="nav" direction="row" justifyContent="space-between" alignItems="center">
               <ButtonBase onClick={() => { navigate(`/`); }} sx={{ width: "15%" }} focusRipple>
-                <StyledLogo width="100%" src={makeTheme.logo !== "" ? makeCDNLink(makeTheme.logo, "user-uploads/") : LogoSvgWhite} />
+                <StyledLogo width="100%" src={makeTheme.logo !== "" ? makeCDNLink(makeTheme.logo) : LogoSvgWhite} />
               </ButtonBase>
               {navlinks}
               {userProfileButton}

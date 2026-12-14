@@ -3,11 +3,11 @@ import { knex } from "../../knex/index.js";
 import { GraphQLError } from "graphql";
 import { OrganizationsRow } from "../../knex/tables.js";
 
-export async function createOrganization(username: string, notes: string, displayname?: string): Promise<OrganizationsRow> {
+export async function createOrganization(email: string, notes: string, displayname?: string): Promise<OrganizationsRow> {
   // Create the account for the organization
   const accountID = await CurrencyAccountRepo.createAccount();
 
-  const data = displayname ? { username: username, displayname: displayname, notes: notes } : { username: username, notes: notes };
+  const data = { email, notes, ...(displayname ? { displayname } : {}) };
 
 
   try {
@@ -25,8 +25,8 @@ export async function createOrganization(username: string, notes: string, displa
   }
 }
 
-export async function editOrganizationNotes(orgID: number, notes: string): Promise<OrganizationsRow | undefined> {
-  await knex("Organizations").where("id", orgID).update({ notes: notes });
+export async function editOrganization(orgID: number, email: string, notes: string): Promise<OrganizationsRow | undefined> {
+  await knex("Organizations").where("id", orgID).update({ email, notes });
   return await getOrganizationByOrgID(orgID);
 }
 
@@ -34,8 +34,8 @@ export async function getOrganizationByOrgID(id: number): Promise<OrganizationsR
   return await knex("Organizations").where("id", id).select("*").first();
 }
 
-export async function getOrganizationByUsername(username: string): Promise<OrganizationsRow | undefined> {
-  return await knex("Organizations").where({ username: username }).select("*").first();
+export async function getOrganizationByEmail(email: string): Promise<OrganizationsRow | undefined> {
+  return await knex("Organizations").whereRaw('LOWER("email") = ?', [email.toLowerCase()]).select("*").first();
 }
 
 export async function getOrganizationByAccountID(accountID: number): Promise<OrganizationsRow | undefined> {
@@ -53,7 +53,7 @@ export async function searchOrganizationsLimit(searchText?: string, limit = 100)
   } else {
     return await knex("Organizations").select("*").limit(limit)
       .whereILike("displayname", `%${searchText}%`)
-      .orWhereILike("username", `%${searchText}%`);
+      .orWhereILike("email", `%${searchText}%`);
   }
 }
 

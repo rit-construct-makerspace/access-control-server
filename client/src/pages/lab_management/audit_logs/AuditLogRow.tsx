@@ -1,4 +1,8 @@
-import { Chip, Stack, SxProps, Typography } from "@mui/material";
+import { useState } from "react";
+import { Button, Chip, Stack, SxProps, Typography } from "@mui/material";
+import AssociateCardModal from "./AssociateCardModal";
+import { useCurrentUser } from "../../../common/CurrentUserProvider";
+import { isStaffFor } from "../../../common/PrivilegeUtils";
 import { format, parseISO } from "date-fns";
 import reactStringReplace from "react-string-replace";
 import AuditLogEntity from "./AuditLogEntity";
@@ -31,10 +35,20 @@ function formatDateTime(dateTime: string) {
   return format(parseISO(dateTime), "M/d/yy h:mmaaa").split(" ");
 }
 
+export function getUnknownCardTag(message: string): string | undefined {
+  if (!/^Unknown card/i.test(message)) return undefined;
+  return message.match(/<conceal:\d+?:(.*?)>/)?.[1] || undefined;
+}
+
 export default function AuditLogRow(props: AuditLogRowProps) {
   const isMobile = useIsMobile();
 
   const [date, time] = formatDateTime(props.dateTime);
+
+  const currentUser = useCurrentUser();
+  const [associateOpen, setAssociateOpen] = useState(false);
+  const unknownCardTag = getUnknownCardTag(props.message);
+  const canAssociate = isStaffFor(currentUser, props.makerspaceID ?? 0);
 
   return (
     <Stack direction={isMobile ? "column" : "row"} alignItems={isMobile ? "flex-start" : "center"} px={2}>
@@ -56,6 +70,14 @@ export default function AuditLogRow(props: AuditLogRowProps) {
           <AuditLogEntity key={match + i} entityCode={match} makerspaceID={props.makerspaceID} />
         ))}
       </Typography>
+      {unknownCardTag && canAssociate && (
+        <>
+          <Button size="small" variant="outlined" sx={{ ml: isMobile ? 0 : 2, flexShrink: 0 }} onClick={() => setAssociateOpen(true)}>
+            Click to associate
+          </Button>
+          <AssociateCardModal open={associateOpen} onClose={() => setAssociateOpen(false)} cardTagID={unknownCardTag} />
+        </>
+      )}
     </Stack>
   );
 }

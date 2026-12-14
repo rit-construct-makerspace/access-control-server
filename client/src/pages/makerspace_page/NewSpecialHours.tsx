@@ -93,7 +93,7 @@ export default function NewSpecialHoursBlock() {
             createHours({
               variables: {
                 hours: {
-                  day: new Date(Number(splitDate[0]), Number(splitDate[1]) - 1, Number(splitDate[2])),
+                  day: new Date(Date.UTC(Number(splitDate[0]), Number(splitDate[1]) - 1, Number(splitDate[2]), 12)),
                   makerspaceID: makerspaceID,
                   open: open === "" ? null : open,
                   close: close === "" ? null : close,

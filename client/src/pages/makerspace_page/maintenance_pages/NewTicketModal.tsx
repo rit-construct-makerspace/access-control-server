@@ -185,7 +185,7 @@ export default function NewTicketModal(props: NewTicketModalProps) {
         />
         {
           imageUrl
-            ? <StyledImg src={makeCDNLink(imageUrl, "user-uploads/")} />
+            ? <StyledImg src={makeCDNLink(imageUrl)} />
             : null
         }
         <Stack direction={isMobile ? "column" : "row"} spacing="2px" justifyContent={"space-between"}>

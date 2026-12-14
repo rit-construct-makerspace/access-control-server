@@ -4,7 +4,7 @@ export const GET_ORG_BY_ID = gql`
   query GetOrganizationByID($id: ID!) {
     getOrganizationByID(id: $id) {
       id
-      username
+      email
       notes
       displayname      
       accountID
@@ -20,7 +20,7 @@ export const SEARCH_ORGS_LIMIT = gql`
   query SearchOrganizationsLimit($searchText: String!) {
     searchOrganizationsLimit(searchText: $searchText) {
       id
-      username
+      email
       notes
       displayname
       accountID
@@ -33,16 +33,16 @@ export const SEARCH_ORGS_LIMIT = gql`
 `;
 
 export const CREATE_ORG = gql`
-  mutation CreateOrganization($username: String!, $displayname: String, $notes: String) {
-    createOrganization(username: $username, displayname: $displayname, notes: $notes) {
+  mutation CreateOrganization($email: String!, $displayname: String, $notes: String) {
+    createOrganization(email: $email, displayname: $displayname, notes: $notes) {
       id
     }
   }
 `;
 
-export const EDIT_ORG_NOTES = gql`
-  mutation EditOrganizationNotes($orgID: ID!, $notes: String!) {
-    editOrganizationNotes(orgID: $orgID, notes: $notes) {
+export const EDIT_ORG = gql`
+  mutation EditOrganization($orgID: ID!, $email: String!, $notes: String!) {
+    editOrganization(orgID: $orgID, email: $email, notes: $notes) {
       id 
       notes
     }

@@ -10,6 +10,7 @@ interface EquipmentTrainingProps {
   equipmentModules: ObjectSummary[];
   addModule: (mID: number) => void;
   removeModule: (mID: number) => void;
+  moveModule: (fromIndex: number, toIndex: number) => void;
 }
 
 export default function EquipmentTrainings(props: EquipmentTrainingProps) {
@@ -26,11 +27,12 @@ export default function EquipmentTrainings(props: EquipmentTrainingProps) {
         <Stack>
           <Typography variant="h6">Training Modules</Typography>
           <Stack divider={<Divider flexItem />} spacing={1}>
-            {props.equipmentModules.map((m) => (
+            {props.equipmentModules.map((m, index) => (
               <AttachedModule
                 module={m}
                 key={m.id}
                 onRemove={() => props.removeModule(m.id)}
+                reorder={{ index, count: props.equipmentModules.length, onMove: props.moveModule }}
               />
             ))}
           </Stack>

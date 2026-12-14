@@ -15,6 +15,7 @@ export const GET_EQUIPMENTS = gql`
       }
       numAvailable
       numInUse
+      isLoanerTool
       byReservationOnly
       requiresInPerson
       room {
@@ -61,6 +62,7 @@ export const GET_EQUIPMENT_BY_ID = gql`
       notes
       numAvailable
       numInUse
+      isLoanerTool
       byReservationOnly
       needsWelcome
       requiresTrainerApproval
@@ -68,6 +70,9 @@ export const GET_EQUIPMENT_BY_ID = gql`
       schedulable
       subName
       signOffUrl
+      reservationForm
+      reservationLeadDays
+      reservationAutoApprove
     }
   }
 `;
@@ -92,6 +97,7 @@ export const GET_ANY_EQUIPMENT_BY_ID = gql`
       notes
       numAvailable
       numInUse
+      isLoanerTool
       byReservationOnly
       needsWelcome
       requiresInPerson
@@ -119,6 +125,7 @@ export const GET_CORRESPONDING_MACHINE_BY_READER_ID = gql`
       notes
       numAvailable
       numInUse
+      isLoanerTool
       byReservationOnly
       needsWelcome
       requiresInPerson
@@ -217,6 +224,17 @@ export const UPDATE_EQUIPMENT = gql`
       }
     ) {
       id
+    }
+  }
+`;
+
+export const SET_EQUIPMENT_RESERVATION_FORM = gql`
+  mutation SetEquipmentReservationForm($id: ID!, $blocks: String!, $leadDays: Int, $autoApprove: Boolean) {
+    setEquipmentReservationForm(id: $id, blocks: $blocks, leadDays: $leadDays, autoApprove: $autoApprove) {
+      id
+      reservationForm
+      reservationLeadDays
+      reservationAutoApprove
     }
   }
 `;

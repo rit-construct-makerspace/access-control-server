@@ -81,6 +81,12 @@ If using SAMLTEST, `ENTRY_POINT` will be `https://samltest.id/idp/profile/SAML2/
 
 - Rollback migration `npm run knex:migrate:rollback`
 
+## File Uploads
+
+Uploaded images (equipment, makerspaces, themes, maintenance tickets, trainings) and PDFs (trainings) are stored in the `UploadedFiles` table and served from `GET /api/uploads/:id`. No AWS/S3/CDN setup is needed. Uploads are limited to 8MB and to PNG, JPEG, GIF, WebP and PDF. Unreferenced files older than a day are deleted by the daily `purge_images` job; if you store a file id somewhere new, add it to `deleteUnusedFiles` in `FileRepository.ts`.
+
+To move files from the old S3 bucket, download them (`aws s3 sync s3://make-static/user-uploads ./user-uploads`) and run `npx tsx server/scripts/importLegacyUploads.ts ./user-uploads` from the repo root. Training image embeds saved before this change contain a full CDN URL and keep pointing there until edited.
+
 ## Containerizing
 
 - Build containers `docker-compose build`

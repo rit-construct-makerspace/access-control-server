@@ -1,8 +1,11 @@
 import { Button, Card, Grid, Stack, Typography } from "@mui/material";
 import RequestWrapper2 from "../../common/RequestWrapper2";
 import { useNavigate } from "react-router-dom";
-import { useQuery } from "@apollo/client/react";
-import { GET_MAKERSPACES } from "../../queries/makerspaceQueries";
+import { useMutation, useQuery } from "@apollo/client/react";
+import { toast } from "react-toastify";
+import { GET_MAKERSPACES, GET_MAKERSPACES_WITH_HOURS } from "../../queries/makerspaceQueries";
+import { REORDER_MAKERSPACES } from "../../queries/reorderQueries";
+import ReorderButtons, { moveItem } from "../../common/ReorderButtons";
 import { useState } from "react";
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -13,6 +16,10 @@ export default function ManageMakerspacesAdminPage() {
   const navigate = useNavigate();
 
   const getMakerspacesResult = useQuery(GET_MAKERSPACES);
+  const [reorderMakerspaces] = useMutation(REORDER_MAKERSPACES, {
+    refetchQueries: [GET_MAKERSPACES, GET_MAKERSPACES_WITH_HOURS],
+    onError: (error) => toast.error(`Failed to reorder makerspaces: ${error.message}`),
+  });
 
   const [createMakerspaceModal, setCreateMakerspaceModal] = useState(false);
   const [deleteMakerspaceModal, setDeleteMakerspaceModal] = useState(false);
@@ -37,11 +44,18 @@ export default function ManageMakerspacesAdminPage() {
         return (
           <Grid container spacing={3}>
             {
-              data.makerspaces.map((space: { id: number, name: string }) => (
-                <Grid>
+              data.makerspaces.map((space: { id: number, name: string }, index: number, all: { id: number, name: string }[]) => (
+                <Grid key={space.id}>
                   <Card variant="outlined">
                     <Stack width={"300px"} padding={"10px"} spacing={1}>
-                      <Typography variant="subtitle1">{space.name}</Typography>
+                      <Stack direction={"row"} justifyContent={"space-between"} alignItems={"center"}>
+                        <Typography variant="subtitle1">{space.name}</Typography>
+                        <ReorderButtons
+                          index={index}
+                          count={all.length}
+                          onMove={(from, to) => reorderMakerspaces({ variables: { ids: moveItem(all, from, to).map((s) => s.id) } })}
+                        />
+                      </Stack>
                       <Stack direction={"row"} justifyContent={"space-between"}>
                         <Button
                           color="error"

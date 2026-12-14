@@ -60,7 +60,7 @@ export const PAGINATED_MAINTENANCE_TICKETS = gql`
       hobbsTimeAtClose
       creator {
         id
-        ritUsername
+        username
       }
       instance {
         id
@@ -73,7 +73,7 @@ export const PAGINATED_MAINTENANCE_TICKETS = gql`
       }
       assigned {
         id
-        ritUsername
+        username
         firstName
         lastName
       }
@@ -97,7 +97,7 @@ export const GET_MAINTENANCE_TICKET = gql`
       hobbsTimeAtClose
       creator {
         id
-        ritUsername
+        username
       }
       instance {
         id
@@ -154,11 +154,11 @@ export const GET_MAINTENANCE_TICKETS = gql`
       hobbsTimeAtClose
       creator {
         id
-        ritUsername
+        username
       }
       assigned {
         id
-        ritUsername
+        username
         firstName
         lastName
       }

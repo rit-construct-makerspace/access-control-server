@@ -44,7 +44,7 @@ export function CoreCard(props: CoreCardProps) {
             <Typography variant="body1"><b>Last Online:</b> <TimeAgo date={props.core.lastStatusTime} /></Typography>
             <Typography variant="body1"><b>User:</b> {
               props.core.activeUser !== undefined && props.core.activeUser !== null
-                ? <Link href={`/app/makerspace/${makerspaceID}/people/${props.core.activeUser.id}`}>{props.core.activeUser.ritUsername}</Link>
+                ? <Link href={`/app/makerspace/${makerspaceID}/people/${props.core.activeUser.id}`}>{props.core.activeUser.username}</Link>
                 : "No One"
             }
             </Typography>

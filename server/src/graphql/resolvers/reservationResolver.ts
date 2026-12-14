@@ -7,6 +7,11 @@ import * as RoomRepo from "../../database/repositories/Rooms/RoomRepository.js";
 import * as AccessCheckRepo from "../../database/repositories/Equipment/AccessChecksRepository.js"
 import { GraphQLError } from "graphql";
 import { notifyReservationRequest } from "../../integrations/slack/slack.js";
+import { getUserEmail } from "../../users/userEmail.js";
+import { send_reservation_status_email } from "../../integrations/email/email.js";
+import { displayFirstName } from "../../users/preferredName.js";
+import * as HoursRepo from "../../database/repositories/Makerspaces/MakerspaceHoursRepository.js";
+import { fitsOpenHours, meetsReservationLeadTime, parseReservationBlocks, processReservationAnswers } from "../../reservations/reservationForm.js";
 
 const ReservationResolver = {
   Reservation: {
@@ -38,6 +43,20 @@ const ReservationResolver = {
       try {
         return ifStaffOrSelf(parent.userID, async (_user) => (
           parent.description
+        ))
+      } catch {
+        return undefined
+      }
+    },
+
+    answers: async (
+      parent: ReservationRow,
+      _args: any,
+      { ifStaffOrSelf }: ApolloContext
+    ) => {
+      try {
+        return await ifStaffOrSelf(parent.userID, async (_user) => (
+          parent.answers
         ))
       } catch {
         return undefined
@@ -80,7 +99,8 @@ const ReservationResolver = {
         start: string,
         end: string,
         description?: string,
-        approved?: boolean
+        approved?: boolean,
+        answers?: string
       },
       { ifAuthenticated }: ApolloContext
     ) => ifAuthenticated(async (user) => {
@@ -110,9 +130,31 @@ const ReservationResolver = {
         throw new GraphQLError("User attempting to make reservation has incomplete trainings or access checks");
       }
 
-      const result = await ReservationRepo.createReservation(args.userID, args.equipmentID, args.start, args.end, args.description, args.approved);
+      if (!(user.manager.includes(room?.makerspaceID ?? -1) || user.admin)
+        && !meetsReservationLeadTime(new Date(args.start), new Date(), equipment.reservationLeadDays ?? 3)
+      ) {
+        throw new GraphQLError(`Reservations must be made at least ${equipment.reservationLeadDays} days in advance`);
+      }
+
+      let submitted: Record<string, unknown> = {};
+      try {
+        submitted = args.answers ? JSON.parse(args.answers) : {};
+      } catch {
+        throw new GraphQLError("Invalid reservation answers");
+      }
+      const processed = processReservationAnswers(parseReservationBlocks(equipment.reservationForm), submitted ?? {});
+      if (!processed.ok) {
+        throw new GraphQLError(processed.message);
+      }
+
+      let approved = args.approved;
+      if (!approved && equipment.reservationAutoApprove && room?.makerspaceID !== undefined && room?.makerspaceID !== null) {
+        approved = await qualifiesForAutoApproval(equipment.id, room.makerspaceID, args.start, args.end);
+      }
+
+      const result = await ReservationRepo.createReservation(args.userID, args.equipmentID, args.start, args.end, args.description, approved, JSON.stringify(processed.answers));
       if (!result.approved) {
-        notifyReservationRequest(result, equipment, room?.makerspaceID ?? -1, user);
+        notifyReservationRequest(result, equipment, room?.makerspaceID ?? -1, user, processed.answers);
       }
       return result;
     }),
@@ -121,17 +163,23 @@ const ReservationResolver = {
       _parent: any,
       args: {
         id: number,
-        approve: boolean
+        approve: boolean,
+        note?: string
       },
       { isManager }: ApolloContext // Should really be isManagerFor
     ) => isManager(async (_user) => {
-      return await ReservationRepo.setReservationApproval(args.id, args.approve);
+      const result = await ReservationRepo.setReservationApproval(args.id, args.approve);
+      if (result && args.approve) {
+        await emailReservationHolder(result, "approved", args.note);
+      }
+      return result;
     }),
 
     deleteReservation: async (
       _parent: any,
       args: {
-        id: number
+        id: number,
+        note?: string
       },
       { ifManagerOrSelf }: ApolloContext // Should check if they are correct manager
     ) => {
@@ -139,11 +187,48 @@ const ReservationResolver = {
       if (!target) {
         throw new GraphQLError(`Reservation ${args.id} does not exist`);
       }
-      return ifManagerOrSelf(target.userID, async (_user) => {
-        return await ReservationRepo.deleteReservation(args.id);
+      return ifManagerOrSelf(target.userID, async (user) => {
+        const deleted = await ReservationRepo.deleteReservation(args.id);
+        // Holders who cancel their own reservation don't need an email
+        if (Number(user.id) !== Number(target.userID)) {
+          await emailReservationHolder(target, target.approved ? "cancelled" : "denied", args.note);
+        }
+        return deleted;
       })
     }
   }
 };
+
+/** Auto-approval needs no overlapping reservation and the whole reservation inside the makerspace's open hours */
+async function qualifiesForAutoApproval(equipmentID: number, makerspaceID: number, start: string, end: string): Promise<boolean> {
+  try {
+    if (await ReservationRepo.hasConflictingReservation(equipmentID, start, end)) {
+      return false;
+    }
+    const hours = await HoursRepo.getMakerspaceHoursOnDay(new Date(start), makerspaceID);
+    return fitsOpenHours(new Date(start), new Date(end), hours);
+  } catch (e) {
+    // Fall back to manual approval if anything about the check fails
+    console.error("Failed to check reservation auto-approval", e);
+    return false;
+  }
+}
+
+async function emailReservationHolder(reservation: ReservationRow, status: "approved" | "denied" | "cancelled", note?: string) {
+  try {
+    const holder = await UserRepo.getUserByID(reservation.userID);
+    const equipment = await EquipmentRepo.getEquipmentByID(reservation.equipmentID);
+    await send_reservation_status_email(getUserEmail(holder), {
+      status,
+      firstName: displayFirstName(holder),
+      equipmentName: equipment.name,
+      start: Number(reservation.start),
+      end: Number(reservation.end),
+      note
+    });
+  } catch (e) {
+    console.error("Failed to send reservation status email", e);
+  }
+}
 
 export default ReservationResolver;

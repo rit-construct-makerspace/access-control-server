@@ -14,7 +14,25 @@ import { AccessControllerState, EquipmentRow } from "../../database/knex/tables.
 import { EquipmentInput } from "../schemas/equipmentSchema.js";
 import * as ACRepo from "../../database/repositories/Devices/AccessControllerRepository.js";
 import { GraphQLError } from "graphql";
+import { getToolItemTypesByEquipment } from "../../database/repositories/Store/ToolItemTypesRepository.js";
+import { getToolItemInstancesByType } from "../../database/repositories/Store/ToolItemInstancesRepository.js";
+import { validateReservationBlocks } from "../../reservations/reservationForm.js";
 
+
+/**
+ * Count loaner tool instances tied to an Equipment card via its ToolItemTypes
+ * @param equipmentID Equipment card ID
+ * @param available true to count AVAILABLE instances, false to count every other status (OUT, MISSING, DO NOT USE, etc.)
+ */
+async function countLoanerInstances(equipmentID: number, available: boolean): Promise<number> {
+  const types = await getToolItemTypesByEquipment(equipmentID);
+  let count = 0;
+  for (const type of types) {
+    const instances = await getToolItemInstancesByType(type.id);
+    count += instances.filter((i) => (i.status === "AVAILABLE") === available).length;
+  }
+  return count;
+}
 
 const EquipmentResolvers = {
 
@@ -29,6 +47,11 @@ const EquipmentResolvers = {
       return await EquipmentRepo.getModulesByEquipment(parent.id);
     },
 
+    //True if any loaner ToolItemTypes are associated with this Equipment
+    isLoanerTool: async (parent: EquipmentRow) => {
+      return (await getToolItemTypesByEquipment(parent.id)).length > 0;
+    },
+
     //Set numAvailable to number of ACS Readers that are Idle and responding
     numAvailable: async (parent: EquipmentRow) => {
       const instances = await EquipmentInstanceRepo.getInstancesByEquipment(parent.id);
@@ -39,6 +62,7 @@ const EquipmentResolvers = {
         if (controller === undefined) { continue; }
         if (controller.state === AccessControllerState.IDLE) { avail++; }
       }
+      avail += await countLoanerInstances(parent.id, true);
       return avail;
     },
 
@@ -52,6 +76,7 @@ const EquipmentResolvers = {
         if (controller === undefined) { continue; }
         if (controller.state !== AccessControllerState.IDLE) { inUse++; }
       }
+      inUse += await countLoanerInstances(parent.id, false);
       return inUse;
     },
   },
@@ -190,6 +215,34 @@ const EquipmentResolvers = {
         }
 
         return await EquipmentRepo.updateEquipment(Number(args.id), args.equipment);
+      }),
+
+    /**
+     * Set the markdown/image/question form shown on an equipment's reservation page
+     * @argument blocks JSON list of ReservationBlocks
+     * @throws GraphQLError if not a manager of the equipment's makerspace
+     */
+    setEquipmentReservationForm: async (
+      _: any,
+      args: { id: string; blocks: string; leadDays?: number; autoApprove?: boolean },
+      { isManager }: ApolloContext) =>
+      isManager(async (user: CurrentUser) => {
+        const equipment = await EquipmentRepo.getEquipmentByID(Number(args.id));
+        const room = await RoomRepo.getRoomByID(equipment.roomID);
+        if (!user.manager.includes(room?.makerspaceID ?? -1) && !user.admin) {
+          throw new GraphQLError(`Insufficent Privilege for Makerspace ${room?.makerspaceID}`)
+        }
+
+        let blocks;
+        try {
+          blocks = validateReservationBlocks(JSON.parse(args.blocks));
+        } catch (e) {
+          throw new GraphQLError((e as Error).message);
+        }
+        if (args.leadDays !== undefined && args.leadDays !== null && (!Number.isInteger(args.leadDays) || args.leadDays < 0 || args.leadDays > 365)) {
+          throw new GraphQLError("Lead time must be a whole number of days between 0 and 365");
+        }
+        return await EquipmentRepo.setReservationForm(Number(args.id), JSON.stringify(blocks), args.leadDays ?? undefined, args.autoApprove ?? undefined);
       }),
 
     /**

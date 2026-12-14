@@ -1,5 +1,5 @@
 import expressWs from 'express-ws';
-import * as Atrium from "../../../integrations/atrium-integration/atrium.js";
+import * as Atrium from "../../../integrations/atrium.js";
 import { CurrencySource } from "../../../integrations/currency/types.js";
 import * as UserRepo from "../../../database/repositories/Users/UserRepository.js";
 import * as TempCardRepo from "../../../database/repositories/Users/TempCardRepository.js";
@@ -32,9 +32,8 @@ export function registerEndpoints(app: expressWs.Application) {
     if (email === undefined) {
       return res.status(404).json({ error: "No user found with the given universityID" }).send();
     }
-    const username = email.split("@")[0];
-
-    const user = await UserRepo.getUserByRitUsername(username);
+    // Prefer the stored email; older accounts without one are matched by the email's local part
+    const user = (await UserRepo.getUserByEmail(email)) ?? (await UserRepo.getUserByUsername(email.split("@")[0]));
     if (user === undefined) {
       return res.status(404).json({ error: "No make account found for the given user" }).send();
     }

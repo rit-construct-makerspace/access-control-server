@@ -62,7 +62,7 @@ export class AccessController implements AccessControllerRow {
     const instance = await EquipmentInstanceRepo.getInstanceByAccessControllerID(this.id);
     if (instance === undefined) {
       if (log) {
-        await UnlockAttemptRepo.createUnlockAttemptLog(undefined, "", user.id, user.ritUsername, false, AccessAttemptReason.UNPAIRED);
+        await UnlockAttemptRepo.createUnlockAttemptLog(undefined, "", user.id, user.username ?? user.email ?? "", false, AccessAttemptReason.UNPAIRED);
         const device = await this.getDevice();
         await AuditLogRepo.createAuditLog(
           `{user} failed to activate unpaired device {device}`,
@@ -78,7 +78,7 @@ export class AccessController implements AccessControllerRow {
     const rawEquipment = await EquipmentRepo.getEquipmentOrUndefinedByID(instance.equipmentID);
     if (rawEquipment === undefined) {
       if (log) {
-        await UnlockAttemptRepo.createUnlockAttemptLog(undefined, "", user.id, user.ritUsername, false, AccessAttemptReason.UNPAIRED);
+        await UnlockAttemptRepo.createUnlockAttemptLog(undefined, "", user.id, user.username ?? user.email ?? "", false, AccessAttemptReason.UNPAIRED);
         const device = await this.getDevice();
         await AuditLogRepo.createAuditLog(
           `{user} failed to activate unpaired device {device}`,
@@ -94,7 +94,7 @@ export class AccessController implements AccessControllerRow {
 
     const result = await equipment.hasAccess(user);
     if (log) {
-      await UnlockAttemptRepo.createUnlockAttemptLog(equipment.id, equipment.name, user.id, user.ritUsername, result.hasAccess, result.reason);
+      await UnlockAttemptRepo.createUnlockAttemptLog(equipment.id, equipment.name, user.id, user.username ?? user.email ?? "", result.hasAccess, result.reason);
       if (!result.hasAccess) {
         await AuditLogRepo.createAuditLog(
           `{user} failed to activate {equipment} with reason ${result.reason}`,
